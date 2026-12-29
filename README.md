@@ -7,6 +7,8 @@ Product landing pages in Arabic and English, with an owner panel for orders and 
 - `/admin`: owner panel
 - `/p/<product>`: one landing page per product. Use this link in ads.
 - `/cart`: everything the customer added, ordered together
+- `/order?n=5`: shown after an order is placed, with a WhatsApp button that sends the owner a link to it
+- `/admin?order=5`: opens the panel on that one order (owner sign-in needed)
 - `/policies`: returns, privacy, terms and complaints, filled in from the panel's Settings
 - `/admin/invoice/<order>`: Arabic invoice to print (owner only)
 - `/`: all products that are live
