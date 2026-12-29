@@ -1,0 +1,420 @@
+[
+ {
+  "slug": "acne-wand",
+  "data": {
+   "name": {
+    "ar": "جهاز العناية بالبثور عالي التردد",
+    "en": "High-Frequency Acne Wand"
+   },
+   "headline": {
+    "ar": "عناية هادئة بالبثور في منزلك",
+    "en": "Calm care for breakouts, at home"
+   },
+   "short": {
+    "ar": "جهاز عالي التردد برؤوس زجاجية تتوهج، يستهدف المناطق المعرّضة للبثور من دون ضغط أو فرك.",
+    "en": "A high-frequency wand with glowing glass attachments. It targets blemish-prone areas, with no squeezing and no scrubbing."
+   },
+   "price": 0,
+   "old": 0,
+   "price2": 0,
+   "theme": "plum",
+   "art": "wand",
+   "images": [],
+   "video": "",
+   "youtube": "",
+   "whyT": {
+    "ar": "ثلاث عادات تزيد البثور سوءًا",
+    "en": "Three habits that make breakouts worse"
+   },
+   "why": [
+    {
+     "t": {
+      "ar": "الضغط على البثور",
+      "en": "Squeezing"
+     },
+     "d": {
+      "ar": "قد يترك أثرًا ويهيّج الجلد من حولها.",
+      "en": "It can leave a mark and irritate the skin around it."
+     }
+    },
+    {
+     "t": {
+      "ar": "لمس الوجه باستمرار",
+      "en": "Touching your face"
+     },
+     "d": {
+      "ar": "ينقل الزيوت والأوساخ من يديك إلى بشرتك.",
+      "en": "It moves oil and dirt from your hands to your skin."
+     }
+    },
+    {
+     "t": {
+      "ar": "الفرك القاسي",
+      "en": "Harsh scrubbing"
+     },
+     "d": {
+      "ar": "يجفف البشرة ويزيد الاحمرار.",
+      "en": "It dries skin out and adds redness."
+     }
+    }
+   ],
+   "featT": {
+    "ar": "رأس مناسب لكل منطقة",
+    "en": "An attachment for each area"
+   },
+   "feat": [
+    {
+     "t": {
+      "ar": "الأنبوب المنحني",
+      "en": "Bend tube"
+     },
+     "d": {
+      "ar": "للبقع الصغيرة والأماكن الضيقة",
+      "en": "For single spots and narrow areas"
+     }
+    },
+    {
+     "t": {
+      "ar": "أنبوب الفطر",
+      "en": "Mushroom tube"
+     },
+     "d": {
+      "ar": "للخدين والجبهة والذقن",
+      "en": "For cheeks, forehead and chin"
+     }
+    },
+    {
+     "t": {
+      "ar": "الأنبوب المستقيم",
+      "en": "Straight tube"
+     },
+     "d": {
+      "ar": "لجوانب الأنف وخط الفك",
+      "en": "For the sides of the nose and jawline"
+     }
+    },
+    {
+     "t": {
+      "ar": "أنبوب المشط",
+      "en": "Comb tube"
+     },
+     "d": {
+      "ar": "لفروة الرأس",
+      "en": "For the scalp"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "t": {
+      "ar": "نظّفي وجفّفي",
+      "en": "Clean and dry"
+     },
+     "d": {
+      "ar": "اغسلي وجهك بغسول لطيف وجففيه تمامًا. لا تستخدمي منتجات تحتوي على الكحول قبل الجهاز.",
+      "en": "Wash with a gentle cleanser and dry fully. Use no alcohol-based products beforehand."
+     }
+    },
+    {
+     "t": {
+      "ar": "ابدئي بأقل درجة",
+      "en": "Start on the lowest setting"
+     },
+     "d": {
+      "ar": "ركّبي الرأس والجهاز مطفأ، ثم شغّليه على أقل درجة.",
+      "en": "Fit the attachment while the wand is off, then switch on at the lowest level."
+     }
+    },
+    {
+     "t": {
+      "ar": "مرّريه بلطف",
+      "en": "Glide gently"
+     },
+     "d": {
+      "ar": "حرّكيه بخفة على المنطقة للمدة المذكورة في الدليل، ثم ضعي مرطبًا.",
+      "en": "Move it lightly over the area for the time given in the manual, then moisturise."
+     }
+    }
+   ],
+   "specs": [],
+   "warn": [
+    {
+     "t": {
+      "ar": "إذا كنتِ حاملًا",
+      "en": "If you are pregnant"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كان لديك منظم ضربات قلب أو أي جهاز إلكتروني مزروع",
+      "en": "If you have a pacemaker or any implanted electronic device"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كنتِ مصابة بالصرع أو مرض في القلب",
+      "en": "If you have epilepsy or a heart condition"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "على الجروح أو الجلد الملتهب أو قرب العينين",
+      "en": "On broken or inflamed skin, or near the eyes"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "قرب الماء أو مع منتجات قابلة للاشتعال",
+      "en": "Near water or with flammable products"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    }
+   ],
+   "faq": [
+    {
+     "t": {
+      "ar": "هل يؤلم؟",
+      "en": "Does it hurt?"
+     },
+     "d": {
+      "ar": "قد تشعرين بوخز خفيف وتسمعين طنينًا بسيطًا. إذا شعرتِ بألم، أوقفي الاستخدام.",
+      "en": "You may feel light tingling and hear a soft buzz. If it hurts, stop using it."
+     }
+    },
+    {
+     "t": {
+      "ar": "متى ألاحظ فرقًا؟",
+      "en": "When will I notice a difference?"
+     },
+     "d": {
+      "ar": "تختلف النتائج من شخص لآخر ولا يمكن ضمانها. إذا كان حب الشباب شديدًا أو مؤلمًا، راجعي طبيب جلدية.",
+      "en": "Results differ from person to person and cannot be guaranteed. For severe or painful acne, see a dermatologist."
+     }
+    }
+   ]
+  }
+ },
+ {
+  "slug": "led-mask",
+  "data": {
+   "name": {
+    "ar": "قناع الوجه LED بسبعة ألوان",
+    "en": "7-Color LED Face Mask"
+   },
+   "headline": {
+    "ar": "عشر دقائق من الهدوء لبشرتك",
+    "en": "Ten calm minutes for your skin"
+   },
+   "short": {
+    "ar": "قناع ضوئي بسبعة ألوان لجلسة عناية مسائية سهلة في المنزل.",
+    "en": "A light mask with seven colours for an easy evening facial at home."
+   },
+   "price": 0,
+   "old": 0,
+   "price2": 0,
+   "theme": "green",
+   "art": "mask",
+   "images": [],
+   "video": "",
+   "youtube": "",
+   "whyT": {
+    "ar": "لماذا تبدو البشرة متعبة؟",
+    "en": "Why skin starts to look tired"
+   },
+   "why": [
+    {
+     "t": {
+      "ar": "الحر والهواء الجاف",
+      "en": "Heat and dry air"
+     },
+     "d": {
+      "ar": "الشمس والتكييف يسحبان الرطوبة من البشرة.",
+      "en": "Sun and air conditioning both draw moisture from skin."
+     }
+    },
+    {
+     "t": {
+      "ar": "لا وقت للصالون",
+      "en": "No time for the salon"
+     },
+     "d": {
+      "ar": "المواعيد والمشاوير تؤجل العناية أسبوعًا بعد أسبوع.",
+      "en": "Appointments and travel push skincare back week after week."
+     }
+    },
+    {
+     "t": {
+      "ar": "روتين غير منتظم",
+      "en": "An irregular routine"
+     },
+     "d": {
+      "ar": "الخطوات البسيطة المنتظمة أسهل في الاستمرار.",
+      "en": "Small, regular steps are easier to keep up."
+     }
+    }
+   ],
+   "featT": {
+    "ar": "جلسة عناية من دون موعد",
+    "en": "A facial with no appointment"
+   },
+   "feat": [
+    {
+     "t": {
+      "ar": "سبعة ألوان ضوئية",
+      "en": "Seven light colours"
+     },
+     "d": {
+      "ar": "اختاري اللون الذي تريدينه لكل جلسة.",
+      "en": "Pick the colour you want for each session."
+     }
+    },
+    {
+     "t": {
+      "ar": "جلسة من عشر دقائق",
+      "en": "A ten-minute session"
+     },
+     "d": {
+      "ar": "تناسب نهاية اليوم.",
+      "en": "Easy to fit in at the end of the day."
+     }
+    },
+    {
+     "t": {
+      "ar": "يداك حرّتان",
+      "en": "Hands free"
+     },
+     "d": {
+      "ar": "ارتديه بالحزام واسترخي.",
+      "en": "Wear it with the strap and relax."
+     }
+    }
+   ],
+   "steps": [
+    {
+     "t": {
+      "ar": "نظّفي وجفّفي",
+      "en": "Clean and dry"
+     },
+     "d": {
+      "ar": "أزيلي المكياج واغسلي وجهك وجففيه تمامًا.",
+      "en": "Remove make-up, wash your face and dry it fully."
+     }
+    },
+    {
+     "t": {
+      "ar": "ارتدي القناع واختاري اللون",
+      "en": "Put it on and pick a colour"
+     },
+     "d": {
+      "ar": "ثبّتي الحزام براحة وأغمضي عينيك أثناء الجلسة.",
+      "en": "Fasten the strap comfortably and keep your eyes closed during the session."
+     }
+    },
+    {
+     "t": {
+      "ar": "استرخي عشر دقائق",
+      "en": "Relax for ten minutes"
+     },
+     "d": {
+      "ar": "ثم انزعي القناع وضعي مرطبك المعتاد.",
+      "en": "Then take it off and apply your usual moisturiser."
+     }
+    }
+   ],
+   "specs": [],
+   "warn": [
+    {
+     "t": {
+      "ar": "إذا كنتِ مصابة بالصرع أو بحساسية من الضوء",
+      "en": "If you have epilepsy or are sensitive to light"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كنتِ تتناولين دواءً يزيد حساسية الجلد للضوء",
+      "en": "If you take medicine that makes skin sensitive to light"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كان لديك مرض في العين",
+      "en": "If you have an eye condition"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كنتِ حاملًا، اسألي طبيبك أولًا",
+      "en": "If you are pregnant, ask your doctor first"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "على الجروح أو الجلد الملتهب",
+      "en": "On broken or inflamed skin"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    }
+   ],
+   "faq": [
+    {
+     "t": {
+      "ar": "هل الضوء ساخن؟",
+      "en": "Is the light hot?"
+     },
+     "d": {
+      "ar": "قد تشعرين بدفء خفيف. إذا شعرتِ بحرارة مزعجة، انزعي القناع.",
+      "en": "You may feel slight warmth. If it feels uncomfortably hot, take the mask off."
+     }
+    },
+    {
+     "t": {
+      "ar": "متى ألاحظ فرقًا؟",
+      "en": "When will I notice a difference?"
+     },
+     "d": {
+      "ar": "تختلف النتائج من شخص لآخر ولا يمكن ضمانها. الانتظام مهم، والقناع ليس بديلًا عن علاج الطبيب.",
+      "en": "Results differ from person to person and cannot be guaranteed. Regular use matters, and the mask does not replace medical treatment."
+     }
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,197 @@
+import seed from './seed.json';
+import adminHtml from './admin.html';
+import { productPage, homePage, missingPage } from './page.js';
+
+const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
+const html = (body, status = 200, headers = {}) => new Response(body, { status, headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': "frame-ancestors 'none'", ...headers } });
+class Fail extends Error { constructor(status, code) { super(code); this.status = status; } }
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const same = async (a, b) => { const e = new TextEncoder(), [x, y] = await Promise.all([a, b].map(s => crypto.subtle.digest('SHA-256', e.encode(String(s))))); return crypto.subtle.timingSafeEqual(x, y); };
+
+// ---------- database ----------
+let ready = false; // tables only need checking once per running copy
+async function prepare(env) {
+  if (ready) return;
+  await env.DB.batch([
+    `CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY CHECK (id=1), email TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, setup TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at INTEGER NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS hits_k ON hits (k, at)`,
+    `CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id=1), data TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, live INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL, updated INTEGER NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new', product TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, gov TEXT NOT NULL, addr TEXT NOT NULL, lang TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')`,
+  ].map(q => env.DB.prepare(q)));
+  // The settings row marks that the two starter drafts were already added, so deleted ones stay deleted.
+  const first = await env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES (1, '{}')`).run();
+  if (first.meta.changes) await env.DB.batch(seed.map(p => env.DB.prepare(`INSERT OR IGNORE INTO products (slug, live, data, updated) VALUES (?, 0, ?, ?)`).bind(p.slug, JSON.stringify(p.data), now())));
+  ready = true;
+}
+const settings = async env => JSON.parse((await env.DB.prepare(`SELECT data FROM settings WHERE id=1`).first('data')) || '{}');
+const product = r => r && { id: r.id, slug: r.slug, live: !!r.live, ...JSON.parse(r.data) };
+async function limit(env, key, max, seconds) {
+  const n = await env.DB.prepare(`SELECT COUNT(*) n FROM hits WHERE k=? AND at>?`).bind(key, now() - seconds).first('n');
+  if (n >= max) throw new Fail(429, 'too_many');
+}
+const hit = (env, key) => env.DB.batch([env.DB.prepare(`INSERT INTO hits VALUES (?, ?)`).bind(key, now()), env.DB.prepare(`DELETE FROM hits WHERE at<?`).bind(now() - DAY)]);
+
+// ---------- input cleaning ----------
+const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+const two = (v, n) => ({ ar: str(v?.ar, n), en: str(v?.en, n) });
+const int = (v, max) => Number.isInteger(v) && v > 0 && v <= max ? v : 0;
+const rows = v => (Array.isArray(v) ? v : []).slice(0, 20).map(r => ({ t: two(r?.t, 200), d: two(r?.d, 1500) })).filter(r => r.t.ar || r.t.en || r.d.ar || r.d.en);
+const IMG = /^[0-9a-f-]{36}\.(jpg|png|webp)$/, VID = /^[0-9a-f-]{36}\.(mp4|webm)$/;
+const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const clean = d => ({
+  name: two(d.name, 120), headline: two(d.headline, 160), short: two(d.short, 600),
+  price: int(d.price, 1e7), old: int(d.old, 1e7), price2: int(d.price2, 1e7),
+  theme: ['plum', 'green', 'black'].includes(d.theme) ? d.theme : 'black', art: ['wand', 'mask'].includes(d.art) ? d.art : '',
+  images: (Array.isArray(d.images) ? d.images : []).filter(k => IMG.test(k)).slice(0, 8), video: VID.test(d.video) ? d.video : '',
+  youtube: (str(d.youtube, 300).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|^)([\w-]{11})(?![\w-])/) || [])[1] || '',
+  whyT: two(d.whyT, 160), why: rows(d.why), featT: two(d.featT, 160), feat: rows(d.feat), steps: rows(d.steps), specs: rows(d.specs), warn: rows(d.warn), faq: rows(d.faq),
+});
+const media = d => [...(d?.images || []), ...(d?.video ? [d.video] : [])];
+export const totalFor = (p, q) => p.price2 ? Math.floor(q / 2) * p.price2 + (q % 2) * p.price : q * p.price;
+const omanPhone = v => { const s = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^(00)?968(?=\d{8}$)/, ''); return /^[79]\d{7}$/.test(s) ? s : ''; };
+
+// ---------- login ----------
+const cookie = (token, age) => `sid=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
+const readSid = req => (req.headers.get('cookie') || '').match(/(?:^|;\s*)sid=([0-9a-f]{64})/)?.[1];
+async function loggedIn(req, env) { const t = readSid(req); return !!t && !!(await env.DB.prepare(`SELECT 1 x FROM sessions WHERE token=? AND expires>?`).bind(await sha(t), now()).first()); }
+async function startSession(env) {
+  const t = random();
+  await env.DB.batch([env.DB.prepare(`DELETE FROM sessions WHERE expires<?`).bind(now()), env.DB.prepare(`INSERT INTO sessions VALUES (?, ?)`).bind(await sha(t), now() + 30 * DAY)]);
+  return json({ ok: true }, 200, { 'set-cookie': cookie(t, 30 * DAY) });
+}
+// The browser stretches the password (PBKDF2) before sending; only a salted hash of that result is stored.
+const isKey = k => /^[0-9a-f]{64}$/.test(k || '');
+
+async function auth(path, req, env) {
+  const ip = req.headers.get('cf-connecting-ip') || 'local', key = 'login:' + ip;
+  const owner = await env.DB.prepare(`SELECT * FROM owner WHERE id=1`).first();
+  if (path === 'state') return json({ in: await loggedIn(req, env), setup: !owner, email: (await loggedIn(req, env)) ? owner?.email : undefined });
+  if (path === 'logout') { const t = readSid(req); if (t) await env.DB.prepare(`DELETE FROM sessions WHERE token=?`).bind(await sha(t)).run(); return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) }); }
+  const b = await body(req), email = str(b.email, 200).toLowerCase();
+  await limit(env, key, 8, 900);
+  if (path === 'setup') {
+    // Works once per setup code. Changing the SETUP_KEY secret allows a forgotten password to be replaced.
+    const used = owner && owner.setup === await sha('setup:' + env.SETUP_KEY);
+    if (!env.SETUP_KEY || used || !(await same(b.code || '', env.SETUP_KEY))) { await hit(env, key); throw new Fail(403, 'bad_code'); }
+    if (!/^\S+@\S+\.\S+$/.test(email) || !isKey(b.key)) throw new Fail(400, 'bad_input');
+    const salt = random();
+    await env.DB.batch([env.DB.prepare(`INSERT OR REPLACE INTO owner VALUES (1, ?, ?, ?, ?)`).bind(email, salt, await sha(salt + b.key), await sha('setup:' + env.SETUP_KEY)), env.DB.prepare(`DELETE FROM sessions`)]);
+    return startSession(env);
+  }
+  if (path === 'login') {
+    const ok = owner && isKey(b.key) && await same(owner.hash, await sha(owner.salt + b.key)) && owner.email === email;
+    if (!ok) { await hit(env, key); throw new Fail(401, 'bad_login'); }
+    return startSession(env);
+  }
+  throw new Fail(404, 'not_found');
+}
+async function body(req) {
+  if (Number(req.headers.get('content-length') || 0) > 300000) throw new Fail(413, 'too_big');
+  const v = await req.json().catch(() => null); if (!v || typeof v !== 'object') throw new Fail(400, 'bad_input'); return v;
+}
+
+// ---------- owner API ----------
+const STATUS = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+async function admin(path, req, env) {
+  if (!(await loggedIn(req, env))) throw new Fail(401, 'login');
+  const [what, id] = path.split('/'), m = req.method, num = Number(id);
+  if (what === 'orders') {
+    if (m === 'GET') { const r = await env.DB.prepare(`SELECT * FROM orders ORDER BY id DESC LIMIT 500`).all(); return json(r.results.map(o => ({ ...o, product: JSON.parse(o.product) }))); }
+    if (m === 'PATCH') { const b = await body(req); if (!STATUS.includes(b.status)) throw new Fail(400, 'bad_input'); await env.DB.prepare(`UPDATE orders SET status=?, note=? WHERE id=?`).bind(b.status, str(b.note, 1000), num).run(); return json({ ok: true }); }
+    if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM orders WHERE id=?`).bind(num).run(); return json({ ok: true }); }
+  }
+  if (what === 'products') {
+    if (m === 'GET') return json((await env.DB.prepare(`SELECT * FROM products ORDER BY id`).all()).results.map(product));
+    const before = id ? product(await env.DB.prepare(`SELECT * FROM products WHERE id=?`).bind(num).first()) : null;
+    if (id && !before) throw new Fail(404, 'not_found');
+    if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM products WHERE id=?`).bind(num).run(); await Promise.all(media(before).map(k => env.MEDIA.delete(k))); return json({ ok: true }); }
+    if (m === 'PUT' || m === 'POST') {
+      const b = await body(req), d = clean(b), live = b.live === true;
+      if (!d.name.ar && !d.name.en) throw new Fail(400, 'need_name');
+      if (live && !d.price) throw new Fail(400, 'need_price');
+      if (live && !d.images.length && !d.art) throw new Fail(400, 'need_image');
+      let slug = before?.slug;
+      if (before) await env.DB.prepare(`UPDATE products SET live=?, data=?, updated=? WHERE id=?`).bind(+live, JSON.stringify(d), now(), num).run();
+      else {
+        slug = d.name.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'product';
+        if (await env.DB.prepare(`SELECT 1 x FROM products WHERE slug=?`).bind(slug).first()) slug += '-' + random().slice(0, 5);
+        await env.DB.prepare(`INSERT INTO products (slug, live, data, updated) VALUES (?, ?, ?, ?)`).bind(slug, +live, JSON.stringify(d), now()).run();
+      }
+      const keep = new Set(media(d)); await Promise.all(media(before).filter(k => !keep.has(k)).map(k => env.MEDIA.delete(k)));
+      return json(product(await env.DB.prepare(`SELECT * FROM products WHERE slug=?`).bind(slug).first()));
+    }
+  }
+  if (what === 'media' && m === 'POST') {
+    const type = (req.headers.get('content-type') || '').split(';')[0], ext = TYPES[type], max = type.startsWith('video') ? 20e6 : 3e6, len = Number(req.headers.get('content-length'));
+    if (!ext) throw new Fail(415, 'bad_type'); if (!len || len > max) throw new Fail(413, 'too_big');
+    const key = crypto.randomUUID() + '.' + ext, data = await req.arrayBuffer(); if (data.byteLength > max) throw new Fail(413, 'too_big');
+    await env.MEDIA.put(key, data); return json({ key });
+  }
+  if (what === 'settings') {
+    if (m === 'GET') return json(await settings(env));
+    if (m === 'PUT') {
+      const b = await body(req), wa = str(b.whatsapp, 30).replace(/\D/g, '').replace(/^00/, '');
+      const s = { whatsapp: /^\d{8}$/.test(wa) ? '968' + wa : /^\d{9,15}$/.test(wa) ? wa : '', fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, delivery: two(b.delivery, 200), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '' };
+      await env.DB.prepare(`UPDATE settings SET data=? WHERE id=1`).bind(JSON.stringify(s)).run(); return json(s);
+    }
+  }
+  throw new Fail(404, 'not_found');
+}
+
+// ---------- public ----------
+async function order(req, env) {
+  const b = await body(req), key = 'order:' + (req.headers.get('cf-connecting-ip') || 'local');
+  if (b.website) return json({ ok: true, id: 0 }); // hidden field that only bots fill in
+  const p = product(await env.DB.prepare(`SELECT * FROM products WHERE slug=? AND live=1`).bind(str(b.slug, 80)).first());
+  if (!p) throw new Fail(404, 'not_found');
+  const name = str(b.name, 100), phone = omanPhone(b.phone), addr = str(b.addr, 400), gov = str(b.gov, 80), qty = int(b.qty, 10);
+  if (name.length < 2 || !phone || addr.length < 4 || !gov || !qty) throw new Fail(400, 'bad_input');
+  await limit(env, key, 10, 3600); await hit(env, key);
+  const s = await settings(env), total = totalFor(p, qty) + (s.fee || 0);
+  const r = await env.DB.prepare(`INSERT INTO orders (created, product, qty, total, name, phone, gov, addr, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(now(), JSON.stringify(p.name), qty, total, name, phone, gov, addr, b.lang === 'en' ? 'en' : 'ar').run();
+  return json({ ok: true, id: r.meta.last_row_id, total });
+}
+async function serveMedia(key, req, env) {
+  if (!IMG.test(key) && !VID.test(key)) throw new Fail(404, 'not_found');
+  const type = Object.keys(TYPES).find(t => key.endsWith('.' + TYPES[t]));
+  const head = { 'content-type': type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'accept-ranges': 'bytes' };
+  if (type.startsWith('image')) { const s = await env.MEDIA.get(key, 'stream'); return s ? new Response(s, { headers: head }) : new Response('', { status: 404 }); }
+  const data = await env.MEDIA.get(key, { type: 'arrayBuffer', cacheTtl: 86400 }); if (!data) return new Response('', { status: 404 }); // at most 20 MB
+  const r = (req.headers.get('range') || '').match(/^bytes=(\d*)-(\d*)$/), size = data.byteLength; // iPhones only play video served in ranges
+  if (!r || (!r[1] && !r[2])) return new Response(data, { headers: head });
+  const from = r[1] ? +r[1] : Math.max(0, size - r[2]), to = r[1] && r[2] ? Math.min(+r[2], size - 1) : size - 1;
+  if (from > to) return new Response('', { status: 416, headers: { 'content-range': `bytes */${size}` } });
+  return new Response(new Uint8Array(data, from, to - from + 1), { status: 206, headers: { ...head, 'content-range': `bytes ${from}-${to}/${size}` } });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', api = p.startsWith('/api/');
+    try {
+      if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'origin');
+      if (p.startsWith('/media/')) return await serveMedia(p.slice(7), req, env);
+      if (p === '/admin') { const n = random(); return html(adminHtml.replaceAll('__NONCE__', n), 200, { 'x-robots-tag': 'noindex', 'content-security-policy': `default-src 'self'; script-src 'nonce-${n}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }); }
+      await prepare(env);
+      if (p.startsWith('/api/auth/') && (req.method === 'POST' || p === '/api/auth/state')) return await auth(p.slice(10), req, env);
+      if (p.startsWith('/api/admin/')) return await admin(p.slice(11), req, env);
+      if (p === '/api/order' && req.method === 'POST') return await order(req, env);
+      if (api) throw new Fail(404, 'not_found');
+      if (p === '/') { const l = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product); return l.length === 1 ? Response.redirect(url.origin + '/p/' + l[0].slug, 302) : html(homePage(l)); }
+      if (p.startsWith('/p/')) {
+        const x = product(await env.DB.prepare(`SELECT * FROM products WHERE slug=?`).bind(p.slice(3)).first());
+        if (x && (x.live || await loggedIn(req, env))) return html(productPage(x, await settings(env), url.origin));
+      }
+      return html(missingPage(), 404);
+    } catch (e) {
+      if (!(e instanceof Fail)) console.error(JSON.stringify({ path: p, error: String(e?.stack || e) }));
+      const status = e instanceof Fail ? e.status : 500, code = e instanceof Fail ? e.message : 'server';
+      return api ? json({ error: code }, status) : html(missingPage(), status);
+    }
+  },
+};

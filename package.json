@@ -1,0 +1,26 @@
+{
+  "name": "shana-skin-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_KEY": {
+        "description": "A long setup code you make up (at least 20 characters). You enter it once at /admin to create the owner account."
+      },
+      "DB": {
+        "description": "Stores products, orders and settings."
+      },
+      "MEDIA": {
+        "description": "Stores product photos and videos."
+      }
+    }
+  }
+}
