@@ -10,10 +10,9 @@ Product landing pages in Arabic and English, with an owner panel for orders and 
 
 ## Put it online
 
-1. `npm install`
-2. `npx wrangler login`
-3. `npx wrangler deploy --secrets-file .env.production`, where that file holds one line: `SETUP_KEY=<a long code you make up>`. Do not commit it.
-4. Open `/admin`, enter the setup code, and choose the owner's email and password.
+Every push to `main` is built and deployed by Cloudflare. `wrangler.jsonc` points at one account's database and media store. To deploy to a different account, remove `database_id` and the KV `id` first.
+
+After the first deploy, add a secret named `SETUP_KEY` (a long code you make up) under Settings, Variables and Secrets. Then open `/admin`, enter that code, and choose the owner's email and password. The owner account cannot be created until the secret is set.
 
 The database tables and two hidden starter products are created on the first visit.
 
@@ -24,7 +23,3 @@ Change the `SETUP_KEY` secret in the Cloudflare dashboard, then choose "Forgot y
 ## Limits
 
 Photos are made smaller in the browser. Videos can be up to 20 MB. The panel shows the latest 500 orders.
-
-## One-click deploy
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/nirob0hossain-a11y/shana-skin-lab)
