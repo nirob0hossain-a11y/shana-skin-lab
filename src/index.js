@@ -1,6 +1,6 @@
 import seed from './seed.json';
 import adminHtml from './admin.html';
-import { productPage, homePage, missingPage, aboutPage } from './page.js';
+import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage } from './page.js';
 
 const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -24,6 +24,10 @@ async function prepare(env) {
     `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, live INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL, updated INTEGER NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new', product TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, gov TEXT NOT NULL, addr TEXT NOT NULL, lang TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')`,
   ].map(q => env.DB.prepare(q)));
+  const cols = (await env.DB.prepare(`PRAGMA table_info(orders)`).all()).results.map(c => c.name);
+  for (const c of ['extra', 'token']) if (!cols.includes(c)) await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`).run().catch(() => {}); // another copy may have added it first
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, at INTEGER NOT NULL)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, data TEXT NOT NULL)`).run();
   // The settings row marks that the two starter drafts were already added, so deleted ones stay deleted.
   const first = await env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES (1, '{}')`).run();
   if (first.meta.changes) await env.DB.batch(seed.map(p => env.DB.prepare(`INSERT OR IGNORE INTO products (slug, live, data, updated) VALUES (?, 0, ?, ?)`).bind(p.slug, JSON.stringify(p.data), now())));
@@ -50,10 +54,12 @@ const clean = d => ({
   theme: ['plum', 'green', 'black'].includes(d.theme) ? d.theme : 'black', art: ['wand', 'mask'].includes(d.art) ? d.art : '',
   images: (Array.isArray(d.images) ? d.images : []).filter(k => IMG.test(k)).slice(0, 8), video: VID.test(d.video) ? d.video : '',
   youtube: (str(d.youtube, 300).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|^)([\w-]{11})(?![\w-])/) || [])[1] || '',
-  whyT: two(d.whyT, 160), why: rows(d.why), featT: two(d.featT, 160), feat: rows(d.feat), steps: rows(d.steps), specs: rows(d.specs), warn: rows(d.warn), faq: rows(d.faq),
+  whyT: two(d.whyT, 160), why: rows(d.why), featT: two(d.featT, 160), feat: rows(d.feat), steps: rows(d.steps), specs: rows(d.specs), warn: rows(d.warn), faq: rows(d.faq), reviews: rows(d.reviews),
 });
 const media = d => [...(d?.images || []), ...(d?.video ? [d.video] : [])];
 export const totalFor = (p, q) => p.price2 ? Math.floor(q / 2) * p.price2 + (q % 2) * p.price : q * p.price;
+// fee is for Muscat, fee2 for the other governorates; null means it is confirmed with the customer
+export const feeFor = (s, gov) => { const f = String(gov).includes('Muscat') ? s.fee : s.fee2 === undefined ? s.fee : s.fee2; return f ?? null; };
 const omanPhone = v => { const s = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^(00)?968(?=\d{8}$)/, ''); return /^[79]\d{7}$/.test(s) ? s : ''; };
 
 // ---------- login ----------
@@ -102,7 +108,7 @@ async function admin(path, req, env) {
   if (!(await loggedIn(req, env))) throw new Fail(401, 'login');
   const [what, id] = path.split('/'), m = req.method, num = Number(id);
   if (what === 'orders') {
-    if (m === 'GET') { const r = await env.DB.prepare(`SELECT * FROM orders ORDER BY id DESC LIMIT 500`).all(); return json(r.results.map(o => ({ ...o, product: JSON.parse(o.product) }))); }
+    if (m === 'GET') { const r = await env.DB.prepare(`SELECT * FROM orders ORDER BY id DESC LIMIT 500`).all(); return json(r.results.map(({ token, extra, ...o }) => ({ ...o, product: JSON.parse(o.product), extra: extra ? JSON.parse(extra) : {} }))); }
     if (m === 'PATCH') { const b = await body(req); if (!STATUS.includes(b.status)) throw new Fail(400, 'bad_input'); await env.DB.prepare(`UPDATE orders SET status=?, note=? WHERE id=?`).bind(b.status, str(b.note, 1000), num).run(); return json({ ok: true }); }
     if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM orders WHERE id=?`).bind(num).run(); return json({ ok: true }); }
   }
@@ -133,12 +139,24 @@ async function admin(path, req, env) {
     const key = crypto.randomUUID() + '.' + ext, data = await req.arrayBuffer(); if (data.byteLength > max) throw new Fail(413, 'too_big');
     await env.MEDIA.put(key, data); return json({ key });
   }
+  if (what === 'push') {
+    if (m === 'GET') return json({ key: (await vapid(env)).pub, devices: await env.DB.prepare(`SELECT COUNT(*) n FROM push`).first('n') });
+    const b = await body(req);
+    if (id === 'test') return json({ sent: await notify(env) });
+    let u; try { u = new URL(b.endpoint); } catch { throw new Fail(400, 'bad_input'); }
+    if (u.protocol !== 'https:' || !/(^fcm\.googleapis\.com|\.push\.apple\.com|\.notify\.windows\.com|\.push\.services\.mozilla\.com)$/.test(u.hostname)) throw new Fail(400, 'bad_input');
+    if (m === 'POST') await env.DB.prepare(`INSERT OR REPLACE INTO push VALUES (?, ?)`).bind(u.href, now()).run();
+    if (m === 'DELETE') await env.DB.prepare(`DELETE FROM push WHERE endpoint=?`).bind(u.href).run();
+    return json({ ok: true });
+  }
   if (what === 'settings') {
     if (m === 'GET') return json(await settings(env));
     if (m === 'PUT') {
       const b = await body(req), wa = str(b.whatsapp, 30).replace(/\D/g, '').replace(/^00/, '');
       if (wa && !/^([279]\d{7}|[1-9]\d{9,14})$/.test(wa)) throw new Fail(400, 'bad_wa');
-      const s = { whatsapp: wa.length === 8 ? '968' + wa : wa, fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, delivery: two(b.delivery, 200), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '', about: { name: two(b.about?.name, 120), text: two(b.about?.text, 4000), photo: IMG.test(b.about?.photo) ? b.about.photo : '' } };
+      const s = { whatsapp: wa.length === 8 ? '968' + wa : wa, fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, fee2: b.fee2 === 0 ? 0 : int(b.fee2, 1e6) || null, delivery: two(b.delivery, 200), time1: two(b.time1, 80), time2: two(b.time2, 80),
+        legal: { name: str(b.legal?.name, 150), licence: str(b.legal?.licence, 60), cr: str(b.legal?.cr, 60), tax: str(b.legal?.tax, 60), address: two(b.legal?.address, 300), email: /^\S+@\S+\.\S+$/.test(str(b.legal?.email, 150)) ? str(b.legal.email, 150) : '', maroof: /^https:\/\/[^\s"<>]+$/.test(str(b.legal?.maroof, 300)) ? str(b.legal.maroof, 300) : '', reply: int(b.legal?.reply, 60) },
+        warranty: two(b.warranty, 600), used: two(b.used, 600), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '', about: { name: two(b.about?.name, 120), text: two(b.about?.text, 4000), photo: IMG.test(b.about?.photo) ? b.about.photo : '' } };
       const oldPhoto = (await settings(env)).about?.photo;
       await env.DB.prepare(`UPDATE settings SET data=? WHERE id=1`).bind(JSON.stringify(s)).run(); if (oldPhoto && oldPhoto !== s.about.photo) await env.MEDIA.delete(oldPhoto); return json(s);
     }
@@ -146,18 +164,54 @@ async function admin(path, req, env) {
   throw new Fail(404, 'not_found');
 }
 
+// ---------- phone notifications (Web Push, no personal data in the message) ----------
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function vapid(env) {
+  const read = async () => JSON.parse((await env.DB.prepare(`SELECT data FROM keys WHERE id='push'`).first('data')) || 'null');
+  const old = await read(); if (old) return old;
+  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  await env.DB.prepare(`INSERT OR IGNORE INTO keys VALUES ('push', ?)`).bind(JSON.stringify({ pub: b64u(await crypto.subtle.exportKey('raw', k.publicKey)), jwk: await crypto.subtle.exportKey('jwk', k.privateKey) })).run();
+  return read();
+}
+async function notify(env) {
+  const list = (await env.DB.prepare(`SELECT endpoint FROM push`).all()).results; if (!list.length) return 0;
+  const v = await vapid(env), key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), enc = s => b64u(new TextEncoder().encode(JSON.stringify(s)));
+  const sent = await Promise.all(list.map(async ({ endpoint }) => {
+    try {
+      const t = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: now() + 43200, sub: 'https://www.facebook.com/ShanaSkinLab' });
+      const sig = b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(t)));
+      const r = await fetch(endpoint, { method: 'POST', headers: { authorization: `vapid t=${t}.${sig}, k=${v.pub}`, ttl: '86400', urgency: 'high' } });
+      if (r.status === 404 || r.status === 410) await env.DB.prepare(`DELETE FROM push WHERE endpoint=?`).bind(endpoint).run();
+      if (!r.ok) console.error(JSON.stringify({ push: r.status }));
+      return r.ok;
+    } catch (e) { console.error(JSON.stringify({ push: String(e) })); return false; }
+  }));
+  return sent.filter(Boolean).length;
+}
+const SW = `self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('Shana Skin Lab',{body:'New order / طلب جديد',tag:'order',renotify:true})));
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(l=>{const c=l.find(x=>x.url.includes('/admin'));return c?c.focus():clients.openWindow('/admin')}))});`;
+
 // ---------- public ----------
-async function order(req, env) {
+async function order(req, env, ctx) {
   const b = await body(req), key = 'order:' + (req.headers.get('cf-connecting-ip') || 'local');
   if (b.website) return json({ ok: true, id: 0 }); // hidden field that only bots fill in
   const p = product(await env.DB.prepare(`SELECT * FROM products WHERE slug=? AND live=1`).bind(str(b.slug, 80)).first());
   if (!p) throw new Fail(404, 'not_found');
   const name = str(b.name, 100), phone = omanPhone(b.phone), addr = str(b.addr, 400), gov = str(b.gov, 80), qty = int(b.qty, 10);
   if (name.length < 2 || !phone || addr.length < 4 || !gov || !qty) throw new Fail(400, 'bad_input');
+  if (b.agree !== true) throw new Fail(400, 'need_consent');
   await limit(env, key, 10, 3600); await hit(env, key);
-  const s = await settings(env), total = totalFor(p, qty) + (s.fee || 0);
-  const r = await env.DB.prepare(`INSERT INTO orders (created, product, qty, total, name, phone, gov, addr, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(now(), JSON.stringify(p.name), qty, total, name, phone, gov, addr, b.lang === 'en' ? 'en' : 'ar').run();
-  return json({ ok: true, id: r.meta.last_row_id, total });
+  const fee = feeFor(await settings(env), gov), total = totalFor(p, qty) + (fee || 0), lang = b.lang === 'en' ? 'en' : 'ar';
+  const extra = JSON.stringify({ landmark: str(b.landmark, 200), offers: b.offers === true, agreed: now(), fee });
+  if (b.id) { // the customer corrects an order that the shop has not handled yet
+    const r = await env.DB.prepare(`UPDATE orders SET qty=?, total=?, name=?, phone=?, gov=?, addr=?, lang=?, extra=? WHERE id=? AND token=? AND token<>'' AND status='new' AND product=?`).bind(qty, total, name, phone, gov, addr, lang, extra, int(b.id, 1e12), await sha(str(b.token, 80)), JSON.stringify(p.name)).run();
+    if (!r.meta.changes) throw new Fail(409, 'too_late');
+    return json({ ok: true, id: b.id, token: b.token, total, fee });
+  }
+  const token = random();
+  const r = await env.DB.prepare(`INSERT INTO orders (created, product, qty, total, name, phone, gov, addr, lang, extra, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(now(), JSON.stringify(p.name), qty, total, name, phone, gov, addr, lang, extra, await sha(token)).run();
+  ctx.waitUntil(notify(env).catch(e => console.error(JSON.stringify({ push: String(e) }))));
+  return json({ ok: true, id: r.meta.last_row_id, token, total, fee });
 }
 async function serveMedia(key, req, env) {
   if (!IMG.test(key) && !VID.test(key)) throw new Fail(404, 'not_found');
@@ -173,20 +227,27 @@ async function serveMedia(key, req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', api = p.startsWith('/api/');
     try {
       if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'origin');
       if (p.startsWith('/media/')) return await serveMedia(p.slice(7), req, env);
-      if (p === '/admin') { const n = random(); return html(adminHtml.replaceAll('__NONCE__', n), 200, { 'x-robots-tag': 'noindex', 'content-security-policy': `default-src 'self'; script-src 'nonce-${n}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }); }
+      if (p === '/admin') { const n = random(); return html(adminHtml.replaceAll('__NONCE__', n), 200, { 'x-robots-tag': 'noindex', 'content-security-policy': `default-src 'self'; script-src 'nonce-${n}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }); }
+      if (p === '/sw.js') return new Response(SW, { headers: { 'content-type': 'text/javascript', 'cache-control': 'no-cache' } });
       await prepare(env);
+      if (p.startsWith('/admin/invoice/')) {
+        if (!(await loggedIn(req, env))) return Response.redirect(url.origin + '/admin', 302);
+        const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(Number(p.slice(15))).first();
+        if (o) { const n = random(); return html(invoicePage({ ...o, product: JSON.parse(o.product), extra: o.extra ? JSON.parse(o.extra) : {} }, await settings(env), n), 200, { 'x-robots-tag': 'noindex', 'content-security-policy': `default-src 'none'; script-src 'nonce-${n}'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'` }); }
+      }
       if (p.startsWith('/api/auth/') && (req.method === 'POST' || p === '/api/auth/state')) return await auth(p.slice(10), req, env);
       if (p.startsWith('/api/admin/')) return await admin(p.slice(11), req, env);
-      if (p === '/api/order' && req.method === 'POST') return await order(req, env);
+      if (p === '/api/order' && req.method === 'POST') return await order(req, env, ctx);
       if (api) throw new Fail(404, 'not_found');
       const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = await settings(env);
       if (p === '/') return html(homePage(list, conf));
       if (p === '/about') return html(aboutPage(list, conf));
+      if (p === '/policies') return html(policyPage(list, conf));
       if (p.startsWith('/p/')) {
         const x = product(await env.DB.prepare(`SELECT * FROM products WHERE slug=?`).bind(p.slice(3)).first());
         if (x && (x.live || await loggedIn(req, env))) return html(productPage(x, conf, url.origin, list));
