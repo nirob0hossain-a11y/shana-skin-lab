@@ -33,7 +33,7 @@ async function prepare(env) {
   const first = await env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES (1, '{}')`).run();
   if (first.meta.changes) await env.DB.batch(seed.map(p => env.DB.prepare(`INSERT OR IGNORE INTO products (slug, live, data, updated) VALUES (?, 0, ?, ?)`).bind(p.slug, JSON.stringify(p.data), now())));
   // Fuller text and photos for the two starter products, only where nobody has edited them since they were first set up.
-  await env.DB.batch(seed.map(({ slug, data: { price, old, price2, ...text } }) => env.DB.prepare(`UPDATE products SET data=json_patch(data, ?), updated=? WHERE slug=? AND updated=1798537925`).bind(JSON.stringify(text), now(), slug)));
+  await env.DB.batch(seed.map(({ slug, data: { price, old, price2, ...text } }) => env.DB.prepare(`UPDATE products SET data=json_patch(data, ?), updated=? WHERE slug=? AND updated=1798538601`).bind(JSON.stringify(text), now(), slug)));
   ready = true;
 }
 const settings = async env => JSON.parse((await env.DB.prepare(`SELECT data FROM settings WHERE id=1`).first('data')) || '{}');
