@@ -210,7 +210,7 @@ async function admin(path, req, env) {
       const s = { whatsapp: wa.length === 8 ? '968' + wa : wa, fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, fee2: b.fee2 === 0 ? 0 : int(b.fee2, 1e6) || null, ship: b.ship === 0 ? 0 : int(b.ship, 1e6) || null, ship2: b.ship2 === 0 ? 0 : int(b.ship2, 1e6) || null, delivery: two(b.delivery, 200), time1: two(b.time1, 80), time2: two(b.time2, 80),
         legal: { name: str(b.legal?.name, 150), licence: str(b.legal?.licence, 60), cr: str(b.legal?.cr, 60), tax: str(b.legal?.tax, 60), address: two(b.legal?.address, 300), email: /^\S+@\S+\.\S+$/.test(str(b.legal?.email, 150)) ? str(b.legal.email, 150) : '', maroof: /^https:\/\/[^\s"<>]+$/.test(str(b.legal?.maroof, 300)) ? str(b.legal.maroof, 300) : '', reply: int(b.legal?.reply, 60) },
         policy: { returns: two(b.policy?.returns, 6000), privacy: two(b.policy?.privacy, 6000), terms: two(b.policy?.terms, 6000) },
-        warranty: two(b.warranty, 600), used: two(b.used, 600), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '', about: { name: two(b.about?.name, 120), text: two(b.about?.text, 4000), photo: IMG.test(b.about?.photo) ? b.about.photo : '' } };
+        chat: { off: b.chat?.off === true, hi: two(b.chat?.hi, 160), q: [0, 1, 2].map(i => two(b.chat?.q?.[i], 80)) }, warranty: two(b.warranty, 600), used: two(b.used, 600), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '', about: { name: two(b.about?.name, 120), text: two(b.about?.text, 4000), photo: IMG.test(b.about?.photo) ? b.about.photo : '' } };
       const oldPhoto = (await settings(env)).about?.photo;
       await env.DB.prepare(`UPDATE settings SET data=? WHERE id=1`).bind(JSON.stringify(s)).run(); if (oldPhoto && oldPhoto !== s.about.photo) await env.MEDIA.delete(oldPhoto); return json(s);
     }
