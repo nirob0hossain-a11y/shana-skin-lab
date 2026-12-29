@@ -1,6 +1,6 @@
 import seed from './seed.json';
 import adminHtml from './admin.html';
-import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage } from './page.js';
+import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage, cartPage } from './page.js';
 
 const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -26,13 +26,14 @@ async function prepare(env) {
   ].map(q => env.DB.prepare(q)));
   const cols = (await env.DB.prepare(`PRAGMA table_info(orders)`).all()).results.map(c => c.name);
   for (const c of ['extra', 'token']) if (!cols.includes(c)) await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`).run().catch(() => {}); // another copy may have added it first
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, label TEXT NOT NULL, amount INTEGER NOT NULL)`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, at INTEGER NOT NULL)`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, data TEXT NOT NULL)`).run();
   // The settings row marks that the two starter drafts were already added, so deleted ones stay deleted.
   const first = await env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES (1, '{}')`).run();
   if (first.meta.changes) await env.DB.batch(seed.map(p => env.DB.prepare(`INSERT OR IGNORE INTO products (slug, live, data, updated) VALUES (?, 0, ?, ?)`).bind(p.slug, JSON.stringify(p.data), now())));
   // Fuller text and photos for the two starter products, only where nobody has edited them since they were first set up.
-  await env.DB.batch(seed.map(({ slug, data: { price, old, price2, ...text } }) => env.DB.prepare(`UPDATE products SET data=json_patch(data, ?), updated=? WHERE slug=? AND updated=1798535398`).bind(JSON.stringify(text), now(), slug)));
+  await env.DB.batch(seed.map(({ slug, data: { price, old, price2, ...text } }) => env.DB.prepare(`UPDATE products SET data=json_patch(data, ?), updated=? WHERE slug=? AND updated=1798537925`).bind(JSON.stringify(text), now(), slug)));
   ready = true;
 }
 const settings = async env => JSON.parse((await env.DB.prepare(`SELECT data FROM settings WHERE id=1`).first('data')) || '{}');
@@ -52,7 +53,7 @@ const IMG = /^[0-9a-f-]{36}\.(jpg|png|webp)$/, VID = /^[0-9a-f-]{36}\.(mp4|webm)
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 const clean = d => ({
   name: two(d.name, 120), headline: two(d.headline, 160), short: two(d.short, 600),
-  price: int(d.price, 1e7), old: int(d.old, 1e7), price2: int(d.price2, 1e7),
+  price: int(d.price, 1e7), old: int(d.old, 1e7), price2: int(d.price2, 1e7), cost: int(d.cost, 1e7), pack: int(d.pack, 1e7),
   theme: ['plum', 'green', 'black'].includes(d.theme) ? d.theme : 'black', art: ['wand', 'mask'].includes(d.art) ? d.art : '',
   images: (Array.isArray(d.images) ? d.images : []).filter(k => IMG.test(k)).slice(0, 8), video: VID.test(d.video) ? d.video : '',
   youtube: (str(d.youtube, 300).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|^)([\w-]{11})(?![\w-])/) || [])[1] || '',
@@ -63,6 +64,16 @@ const media = d => [...(d?.images || []), ...(d?.video ? [d.video] : [])];
 export const totalFor = (p, q) => p.price2 ? Math.floor(q / 2) * p.price2 + (q % 2) * p.price : q * p.price;
 // fee is for Muscat, fee2 for the other governorates; null means it is confirmed with the customer
 export const feeFor = (s, gov) => { const f = String(gov).includes('Muscat') ? s.fee : s.fee2 === undefined ? s.fee : s.fee2; return f ?? null; };
+// what the shop pays the courier; the fee charged to the customer is used until the owner sets it
+const shipFor = (s, gov) => (String(gov).includes('Muscat') ? s.ship : s.ship2) ?? feeFor(s, gov) ?? 0;
+const join = items => items.length === 1 ? items[0].name : Object.fromEntries(['ar', 'en'].map(l => [l, items.map(i => `${i.name[l] || i.name.en || i.name.ar} × ${i.qty}`).join(' + ')]));
+// Orders keep the cost of the day they were placed. Ones without a cost yet are filled in when it is first entered.
+async function fillCosts(env, slug, cost, pack) {
+  if (!cost) return;
+  const l = (await env.DB.prepare(`SELECT id, extra FROM orders WHERE extra LIKE ?`).bind(`%"slug":"${slug}"%`).all()).results, w = [];
+  for (const o of l) { const x = JSON.parse(o.extra); let hit = false; for (const i of x.items || []) if (i.slug === slug && i.cost == null) { i.cost = cost; i.pack = pack; hit = true; } if (hit) w.push(env.DB.prepare(`UPDATE orders SET extra=? WHERE id=?`).bind(JSON.stringify(x), o.id)); }
+  if (w.length) await env.DB.batch(w);
+}
 const omanPhone = v => { const s = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^(00)?968(?=\d{8}$)/, ''); return /^[79]\d{7}$/.test(s) ? s : ''; };
 
 // ---------- login ----------
@@ -111,6 +122,19 @@ async function admin(path, req, env) {
   if (!(await loggedIn(req, env))) throw new Fail(401, 'login');
   const [what, id] = path.split('/'), m = req.method, num = Number(id);
   if (what === 'orders') {
+    if (m === 'POST' || m === 'PUT') {
+      const b = await body(req), old = id ? await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(num).first() : null;
+      if (id && !old) throw new Fail(404, 'not_found');
+      const digits = String(b.phone ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^00/, ''), phone = omanPhone(b.phone) || digits;
+      const name = str(b.name, 100), z = v => Number.isInteger(v) && v >= 0 && v <= 1e8 ? v : null, names = Object.fromEntries((await env.DB.prepare(`SELECT * FROM products`).all()).results.map(product).map(p => [p.slug, p.name]));
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(i => ({ slug: names[i?.slug] ? i.slug : '', name: names[i?.slug] || two(i?.name, 160), qty: int(i?.qty, 1000), amount: z(i?.amount), cost: z(i?.cost), pack: z(i?.pack) ?? 0 }));
+      if (!name || !items.length || items.some(i => !i.qty || i.amount === null || !(i.name.ar || i.name.en)) || (digits && !/^([279]\d{7}|[1-9]\d{8,14})$/.test(phone)) || !STATUS.includes(b.status)) throw new Fail(400, 'bad_input');
+      const fee = z(b.fee), extra = JSON.stringify({ ...(old?.extra ? JSON.parse(old.extra) : {}), landmark: str(b.landmark, 200), fee, items, ship: z(b.ship) ?? 0, source: ['web', 'whatsapp', 'facebook', 'other'].includes(b.source) ? b.source : 'other' });
+      const v = [Number.isInteger(b.created) && b.created > 1e9 && b.created < now() + DAY ? b.created : old?.created || now(), b.status, JSON.stringify(join(items)), items.reduce((a, i) => a + i.qty, 0), items.reduce((a, i) => a + i.amount, 0) + (fee || 0), name, phone, str(b.gov, 80), str(b.addr, 400), b.lang === 'en' ? 'en' : 'ar', str(b.note, 1000), extra];
+      if (old) await env.DB.prepare(`UPDATE orders SET created=?, status=?, product=?, qty=?, total=?, name=?, phone=?, gov=?, addr=?, lang=?, note=?, extra=? WHERE id=?`).bind(...v, num).run();
+      else await env.DB.prepare(`INSERT INTO orders (created, status, product, qty, total, name, phone, gov, addr, lang, note, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...v).run();
+      return json({ ok: true });
+    }
     if (m === 'GET') { const r = await env.DB.prepare(`SELECT * FROM orders ORDER BY id DESC LIMIT 500`).all(); return json(r.results.map(({ token, extra, ...o }) => ({ ...o, product: JSON.parse(o.product), extra: extra ? JSON.parse(extra) : {} }))); }
     if (m === 'PATCH') { const b = await body(req); if (!STATUS.includes(b.status)) throw new Fail(400, 'bad_input'); await env.DB.prepare(`UPDATE orders SET status=?, note=? WHERE id=?`).bind(b.status, str(b.note, 1000), num).run(); return json({ ok: true }); }
     if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM orders WHERE id=?`).bind(num).run(); return json({ ok: true }); }
@@ -120,6 +144,12 @@ async function admin(path, req, env) {
     const before = id ? product(await env.DB.prepare(`SELECT * FROM products WHERE id=?`).bind(num).first()) : null;
     if (id && !before) throw new Fail(404, 'not_found');
     if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM products WHERE id=?`).bind(num).run(); await Promise.all(media(before).map(k => env.MEDIA.delete(k))); return json({ ok: true }); }
+    if (m === 'PATCH') { // prices and costs only, from the profit page
+      const b = await body(req), { id: _, slug, live, ...d } = before; Object.assign(d, { price: int(b.price, 1e7), cost: int(b.cost, 1e7), pack: int(b.pack, 1e7) });
+      if (live && !d.price) throw new Fail(400, 'need_price');
+      await env.DB.prepare(`UPDATE products SET data=?, updated=? WHERE id=?`).bind(JSON.stringify(d), now(), num).run(); await fillCosts(env, slug, d.cost, d.pack);
+      return json({ ...before, ...d });
+    }
     if (m === 'PUT' || m === 'POST') {
       const b = await body(req), d = clean(b), live = b.live === true;
       if (!d.name.ar && !d.name.en) throw new Fail(400, 'need_name');
@@ -132,6 +162,7 @@ async function admin(path, req, env) {
         if (await env.DB.prepare(`SELECT 1 x FROM products WHERE slug=?`).bind(slug).first()) slug += '-' + random().slice(0, 5);
         await env.DB.prepare(`INSERT INTO products (slug, live, data, updated) VALUES (?, ?, ?, ?)`).bind(slug, +live, JSON.stringify(d), now()).run();
       }
+      await fillCosts(env, slug, d.cost, d.pack);
       const keep = new Set(media(d)); await Promise.all(media(before).filter(k => !keep.has(k)).map(k => env.MEDIA.delete(k)));
       return json(product(await env.DB.prepare(`SELECT * FROM products WHERE slug=?`).bind(slug).first()));
     }
@@ -141,6 +172,15 @@ async function admin(path, req, env) {
     if (!ext) throw new Fail(415, 'bad_type'); if (!len || len > max) throw new Fail(413, 'too_big');
     const key = crypto.randomUUID() + '.' + ext, data = await req.arrayBuffer(); if (data.byteLength > max) throw new Fail(413, 'too_big');
     await env.MEDIA.put(key, data); return json({ key });
+  }
+  if (what === 'report') {
+    const u = new URL(req.url).searchParams, from = Number(u.get('from')) || 0, to = Number(u.get('to')) || now() + DAY;
+    const [o, e] = await env.DB.batch([env.DB.prepare(`SELECT id, created, status, product, qty, total, name, phone, gov, extra FROM orders WHERE created>=? AND created<? ORDER BY id DESC`).bind(from, to), env.DB.prepare(`SELECT * FROM expenses WHERE at>=? AND at<? ORDER BY at DESC, id DESC`).bind(from, to)]);
+    return json({ orders: o.results.map(x => ({ ...x, product: JSON.parse(x.product), extra: x.extra ? JSON.parse(x.extra) : {} })), expenses: e.results });
+  }
+  if (what === 'expenses') {
+    if (m === 'POST') { const b = await body(req), amount = int(b.amount, 1e8), label = str(b.label, 200); if (!amount || !label || !Number.isInteger(b.at)) throw new Fail(400, 'bad_input'); await env.DB.prepare(`INSERT INTO expenses (at, label, amount) VALUES (?, ?, ?)`).bind(b.at, label, amount).run(); return json({ ok: true }); }
+    if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM expenses WHERE id=?`).bind(num).run(); return json({ ok: true }); }
   }
   if (what === 'push') {
     if (m === 'GET') return json({ key: (await vapid(env)).pub, devices: await env.DB.prepare(`SELECT COUNT(*) n FROM push`).first('n') });
@@ -157,8 +197,9 @@ async function admin(path, req, env) {
     if (m === 'PUT') {
       const b = await body(req), wa = str(b.whatsapp, 30).replace(/\D/g, '').replace(/^00/, '');
       if (wa && !/^([279]\d{7}|[1-9]\d{9,14})$/.test(wa)) throw new Fail(400, 'bad_wa');
-      const s = { whatsapp: wa.length === 8 ? '968' + wa : wa, fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, fee2: b.fee2 === 0 ? 0 : int(b.fee2, 1e6) || null, delivery: two(b.delivery, 200), time1: two(b.time1, 80), time2: two(b.time2, 80),
+      const s = { whatsapp: wa.length === 8 ? '968' + wa : wa, fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, fee2: b.fee2 === 0 ? 0 : int(b.fee2, 1e6) || null, ship: b.ship === 0 ? 0 : int(b.ship, 1e6) || null, ship2: b.ship2 === 0 ? 0 : int(b.ship2, 1e6) || null, delivery: two(b.delivery, 200), time1: two(b.time1, 80), time2: two(b.time2, 80),
         legal: { name: str(b.legal?.name, 150), licence: str(b.legal?.licence, 60), cr: str(b.legal?.cr, 60), tax: str(b.legal?.tax, 60), address: two(b.legal?.address, 300), email: /^\S+@\S+\.\S+$/.test(str(b.legal?.email, 150)) ? str(b.legal.email, 150) : '', maroof: /^https:\/\/[^\s"<>]+$/.test(str(b.legal?.maroof, 300)) ? str(b.legal.maroof, 300) : '', reply: int(b.legal?.reply, 60) },
+        policy: { returns: two(b.policy?.returns, 6000), privacy: two(b.policy?.privacy, 6000), terms: two(b.policy?.terms, 6000) },
         warranty: two(b.warranty, 600), used: two(b.used, 600), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '', about: { name: two(b.about?.name, 120), text: two(b.about?.text, 4000), photo: IMG.test(b.about?.photo) ? b.about.photo : '' } };
       const oldPhoto = (await settings(env)).about?.photo;
       await env.DB.prepare(`UPDATE settings SET data=? WHERE id=1`).bind(JSON.stringify(s)).run(); if (oldPhoto && oldPhoto !== s.about.photo) await env.MEDIA.delete(oldPhoto); return json(s);
@@ -198,21 +239,21 @@ self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil
 async function order(req, env, ctx) {
   const b = await body(req), key = 'order:' + (req.headers.get('cf-connecting-ip') || 'local');
   if (b.website) return json({ ok: true, id: 0 }); // hidden field that only bots fill in
-  const p = product(await env.DB.prepare(`SELECT * FROM products WHERE slug=? AND live=1`).bind(str(b.slug, 80)).first());
-  if (!p) throw new Fail(404, 'not_found');
-  const name = str(b.name, 100), phone = omanPhone(b.phone), addr = str(b.addr, 400), gov = str(b.gov, 80), qty = int(b.qty, 10);
-  if (name.length < 2 || !phone || addr.length < 4 || !gov || !qty) throw new Fail(400, 'bad_input');
+  const name = str(b.name, 100), phone = omanPhone(b.phone), addr = str(b.addr, 400), gov = str(b.gov, 80), want = new Map((Array.isArray(b.items) ? b.items : [b]).slice(0, 20).map(i => [str(i?.slug, 80), int(i?.qty, 10)]));
+  const live = new Map((await env.DB.prepare(`SELECT * FROM products WHERE live=1`).all()).results.map(product).map(p => [p.slug, p]));
+  if (!want.size || [...want.keys()].some(k => !live.has(k))) throw new Fail(404, 'not_found');
+  if (name.length < 2 || !phone || addr.length < 4 || !gov || [...want.values()].some(q => !q)) throw new Fail(400, 'bad_input');
   if (b.agree !== true) throw new Fail(400, 'need_consent');
   await limit(env, key, 10, 3600); await hit(env, key);
-  const fee = feeFor(await settings(env), gov), total = totalFor(p, qty) + (fee || 0), lang = b.lang === 'en' ? 'en' : 'ar';
-  const extra = JSON.stringify({ landmark: str(b.landmark, 200), offers: b.offers === true, agreed: now(), fee });
+  const s = await settings(env), fee = feeFor(s, gov), items = [...want].map(([slug, q]) => { const p = live.get(slug); return { slug, name: p.name, qty: q, amount: totalFor(p, q), cost: p.cost || null, pack: p.pack || 0 }; }), title = JSON.stringify(join(items)), qty = items.reduce((a, i) => a + i.qty, 0), total = items.reduce((a, i) => a + i.amount, 0) + (fee || 0), lang = b.lang === 'en' ? 'en' : 'ar';
+  const extra = JSON.stringify({ landmark: str(b.landmark, 200), offers: b.offers === true, agreed: now(), fee, items, ship: shipFor(s, gov), source: 'web' });
   if (b.id) { // the customer corrects an order that the shop has not handled yet
-    const r = await env.DB.prepare(`UPDATE orders SET qty=?, total=?, name=?, phone=?, gov=?, addr=?, lang=?, extra=? WHERE id=? AND token=? AND token<>'' AND status='new' AND product=?`).bind(qty, total, name, phone, gov, addr, lang, extra, int(b.id, 1e12), await sha(str(b.token, 80)), JSON.stringify(p.name)).run();
+    const r = await env.DB.prepare(`UPDATE orders SET product=?, qty=?, total=?, name=?, phone=?, gov=?, addr=?, lang=?, extra=? WHERE id=? AND token=? AND token<>'' AND status='new'`).bind(title, qty, total, name, phone, gov, addr, lang, extra, int(b.id, 1e12), await sha(str(b.token, 80))).run();
     if (!r.meta.changes) throw new Fail(409, 'too_late');
     return json({ ok: true, id: b.id, token: b.token, total, fee });
   }
   const token = random();
-  const r = await env.DB.prepare(`INSERT INTO orders (created, product, qty, total, name, phone, gov, addr, lang, extra, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(now(), JSON.stringify(p.name), qty, total, name, phone, gov, addr, lang, extra, await sha(token)).run();
+  const r = await env.DB.prepare(`INSERT INTO orders (created, product, qty, total, name, phone, gov, addr, lang, extra, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(now(), title, qty, total, name, phone, gov, addr, lang, extra, await sha(token)).run();
   ctx.waitUntil(notify(env).catch(e => console.error(JSON.stringify({ push: String(e) }))));
   return json({ ok: true, id: r.meta.last_row_id, token, total, fee });
 }
@@ -249,6 +290,7 @@ export default {
       if (api) throw new Fail(404, 'not_found');
       const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = { ...await settings(env), list };
       if (p === '/') return html(homePage(list, conf));
+      if (p === '/cart') return html(cartPage(list, conf));
       if (p === '/about') return html(aboutPage(list, conf));
       if (p === '/policies') return html(policyPage(list, conf));
       if (p.startsWith('/p/')) {

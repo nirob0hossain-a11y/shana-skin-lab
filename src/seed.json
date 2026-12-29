@@ -20,9 +20,9 @@
    "theme": "plum",
    "art": "wand",
    "images": [
-    "a4cf9c44-9530-410d-ac3a-89638e42d418.jpg",
-    "c4bc5d2e-1cf1-4ff4-918c-cff6396ca1de.jpg",
-    "8ca9f501-3e06-49e8-88f8-c77c5219036a.jpg"
+    "61181e97-1d19-441f-8bdd-a30fa23ecefc.jpg",
+    "0f32d5e8-3dfa-449d-8bc3-55117cc74cbf.jpg",
+    "93ebb938-1cc3-4709-bd88-64a7c907cc36.jpg"
    ],
    "video": "",
    "youtube": "",
@@ -187,8 +187,8 @@
       "en": "Power source"
      },
      "d": {
-      "ar": "سلك كهرباء، من دون بطارية",
-      "en": "Mains cable, no battery"
+      "ar": "سلك كهرباء بقابس ثلاثي، من دون بطارية",
+      "en": "Mains cable with a three-pin plug, no battery"
      }
     },
     {
@@ -217,8 +217,8 @@
       "en": "In the box"
      },
      "d": {
-      "ar": "الجهاز مع السلك\n4 أنابيب زجاجية\nدليل الاستخدام\nعلبة حفظ",
-      "en": "Handpiece with cable\n4 glass tubes\nInstruction manual\nStorage box"
+      "ar": "الجهاز مع السلك والقابس\n4 أنابيب زجاجية: لسان، فطر، منحني، مشط\nدليل الاستخدام\nعلبة حفظ مبطنة",
+      "en": "Handpiece with cable and plug\n4 glass tubes: tongue, mushroom, bend, comb\nInstruction manual\nPadded storage box"
      }
     }
    ],
@@ -350,8 +350,8 @@
     "en": "Ten calm minutes for your skin"
    },
    "short": {
-    "ar": "قناع أبيض يغطي الوجه كاملًا بسبعة ألوان ضوئية تختارين منها. ثبّتيه بالحزام واسترخي عشر دقائق ويداك حرّتان.",
-    "en": "A white full-face mask with seven light colours to choose from. Fasten the strap and relax for ten minutes, hands free."
+    "ar": "قناع أبيض يلتف حول الوجه كاملًا بسبعة ألوان ضوئية تختارين منها. ثبّتيه بالأحزمة واسترخي عشر دقائق ويداك حرّتان.",
+    "en": "A white mask that wraps around the whole face, with seven light colours to choose from. Fasten the straps and relax for ten minutes, hands free."
    },
    "price": 0,
    "old": 0,
@@ -359,8 +359,8 @@
    "theme": "green",
    "art": "mask",
    "images": [
-    "d85ca737-ae49-4038-b116-c0931f938c83.jpg",
-    "390bcdf4-a59c-4212-97c8-3048ed727ee8.jpg"
+    "89479c86-38d0-41b1-8265-0a4a19f8ebed.jpg",
+    "6379d78a-4fa7-481a-a7b5-d46300562bd4.jpg"
    ],
    "video": "",
    "youtube": "",
@@ -431,8 +431,8 @@
       "en": "Hands free"
      },
      "d": {
-      "ar": "حزام للرأس يثبّت القناع وأنتِ مسترخية.",
-      "en": "A head strap holds it in place while you relax."
+      "ar": "خمس فتحات للأحزمة تثبّت القناع وأنتِ مسترخية.",
+      "en": "Five strap slots hold it in place while you relax."
      }
     },
     {
@@ -495,8 +495,8 @@
       "en": "Type"
      },
      "d": {
-      "ar": "قناع ضوئي LED للوجه",
-      "en": "LED light mask for the face"
+      "ar": "قناع ضوئي للوجه (LED Photon Mask)",
+      "en": "LED photon mask for the face"
      }
     },
     {
@@ -525,8 +525,8 @@
       "en": "Fit"
      },
      "d": {
-      "ar": "حزام للرأس",
-      "en": "Head strap"
+      "ar": "أحزمة عبر خمس فتحات في القناع",
+      "en": "Straps through five slots in the mask"
      }
     },
     {
@@ -555,8 +555,8 @@
       "en": "In the box"
      },
      "d": {
-      "ar": "القناع مع الحزام\nدليل الاستخدام",
-      "en": "Mask with strap\nInstruction manual"
+      "ar": "القناع مع السلك\nالأحزمة\nدليل الاستخدام\nعلبة حفظ",
+      "en": "Mask with cable\nStraps\nInstruction manual\nStorage box"
      }
     }
    ],

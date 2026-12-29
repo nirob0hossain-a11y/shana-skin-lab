@@ -6,6 +6,7 @@ Product landing pages in Arabic and English, with an owner panel for orders and 
 
 - `/admin`: owner panel
 - `/p/<product>`: one landing page per product. Use this link in ads.
+- `/cart`: everything the customer added, ordered together
 - `/policies`: returns, privacy, terms and complaints, filled in from the panel's Settings
 - `/admin/invoice/<order>`: Arabic invoice to print (owner only)
 - `/`: all products that are live
@@ -21,6 +22,10 @@ The database tables and two hidden starter products are created on the first vis
 ## Forgotten password
 
 Change the `SETUP_KEY` secret in the Cloudflare dashboard, then choose "Forgot your password?" at `/admin` and enter the new code. Orders and products are kept.
+
+## Profit
+
+Set the cost price, selling price, packing and courier cost once under Profit. Each order keeps the costs of the day it was placed, and counts once it is marked delivered. Orders that come by WhatsApp are added under Orders by pasting the customer's message.
 
 ## Limits
 
