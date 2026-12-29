@@ -1,5 +1,6 @@
 import seed from './seed.json';
 import adminHtml from './admin.html';
+import art from './art.json';
 import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage, cartPage, orderPage } from './page.js';
 
 const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
@@ -276,7 +277,7 @@ export default {
     try {
       if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'origin');
       if (p.startsWith('/media/')) return await serveMedia(p.slice(7), req, env);
-      if (p === '/admin') { const n = random(); return html(adminHtml.replaceAll('__NONCE__', n), 200, { 'x-robots-tag': 'noindex', 'content-security-policy': `default-src 'self'; script-src 'nonce-${n}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }); }
+      if (p === '/admin') { const n = random(); return html(adminHtml.replaceAll('__NONCE__', n).replace('__LOGO__', art.logo), 200, { 'x-robots-tag': 'noindex', 'content-security-policy': `default-src 'self'; script-src 'nonce-${n}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` }); }
       if (p === '/sw.js') return new Response(SW, { headers: { 'content-type': 'text/javascript', 'cache-control': 'no-cache' } });
       await prepare(env);
       if (p.startsWith('/admin/invoice/')) {
