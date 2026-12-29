@@ -11,15 +11,19 @@
     "en": "Calm care for breakouts, at home"
    },
    "short": {
-    "ar": "جهاز عالي التردد برؤوس زجاجية تتوهج، يستهدف المناطق المعرّضة للبثور من دون ضغط أو فرك.",
-    "en": "A high-frequency wand with glowing glass attachments. It targets blemish-prone areas, with no squeezing and no scrubbing."
+    "ar": "جهاز يدوي عالي التردد مع أربعة أنابيب زجاجية تتوهج أثناء الاستخدام، لكل منطقة أنبوبها. شدته قابلة للتعديل، ويناسب روتين العناية في المنزل.",
+    "en": "A handheld high-frequency device with four glass tubes that glow in use, one for each area. The strength is adjustable, and it fits into a routine at home."
    },
    "price": 0,
    "old": 0,
    "price2": 0,
    "theme": "plum",
    "art": "wand",
-   "images": [],
+   "images": [
+    "a4cf9c44-9530-410d-ac3a-89638e42d418.jpg",
+    "c4bc5d2e-1cf1-4ff4-918c-cff6396ca1de.jpg",
+    "8ca9f501-3e06-49e8-88f8-c77c5219036a.jpg"
+   ],
    "video": "",
    "youtube": "",
    "whyT": {
@@ -59,8 +63,8 @@
     }
    ],
    "featT": {
-    "ar": "رأس مناسب لكل منطقة",
-    "en": "An attachment for each area"
+    "ar": "أربعة أنابيب، لكل منطقة أنبوبها",
+    "en": "Four tubes, one for each area"
    },
    "feat": [
     {
@@ -69,8 +73,8 @@
       "en": "Bend tube"
      },
      "d": {
-      "ar": "للبقع الصغيرة والأماكن الضيقة",
-      "en": "For single spots and narrow areas"
+      "ar": "للبقع المفردة. يوضع على كل بقعة على حدة.",
+      "en": "For single spots. Use it on one spot at a time."
      }
     },
     {
@@ -79,18 +83,18 @@
       "en": "Mushroom tube"
      },
      "d": {
-      "ar": "للخدين والجبهة والذقن",
-      "en": "For cheeks, forehead and chin"
+      "ar": "للمساحات الواسعة: الخدان والجبهة وخط الفك.",
+      "en": "For wide areas: cheeks, forehead and jawline."
      }
     },
     {
      "t": {
-      "ar": "الأنبوب المستقيم",
-      "en": "Straight tube"
+      "ar": "أنبوب اللسان",
+      "en": "Tongue tube"
      },
      "d": {
-      "ar": "لجوانب الأنف وخط الفك",
-      "en": "For the sides of the nose and jawline"
+      "ar": "للمساحات الصغيرة مثل جانبي الأنف.",
+      "en": "For small areas such as the sides of the nose."
      }
     },
     {
@@ -99,8 +103,8 @@
       "en": "Comb tube"
      },
      "d": {
-      "ar": "لفروة الرأس",
-      "en": "For the scalp"
+      "ar": "لفروة الرأس. يُمرَّر بلطف باتجاه نمو الشعر.",
+      "en": "For the scalp. Brush gently in the direction the hair grows."
      }
     }
    ],
@@ -117,12 +121,12 @@
     },
     {
      "t": {
-      "ar": "ابدئي بأقل درجة",
-      "en": "Start on the lowest setting"
+      "ar": "ركّبي الأنبوب والجهاز مطفأ",
+      "en": "Fit the tube while it is off"
      },
      "d": {
-      "ar": "ركّبي الرأس والجهاز مطفأ، ثم شغّليه على أقل درجة.",
-      "en": "Fit the attachment while the wand is off, then switch on at the lowest level."
+      "ar": "أدخلي الأنبوب بالكامل، ثم اضبطي الشدة على أقل درجة وشغّلي الجهاز.",
+      "en": "Push the tube fully in, set the strength to its lowest, then switch on."
      }
     },
     {
@@ -131,12 +135,93 @@
       "en": "Glide gently"
      },
      "d": {
-      "ar": "حرّكيه بخفة على المنطقة للمدة المذكورة في الدليل، ثم ضعي مرطبًا.",
-      "en": "Move it lightly over the area for the time given in the manual, then moisturise."
+      "ar": "حرّكيه باستمرار، ولا تبقيه على نقطة واحدة أكثر من 10 ثوانٍ.",
+      "en": "Keep it moving, and do not stay on one spot for more than 10 seconds."
+     }
+    },
+    {
+     "t": {
+      "ar": "أطفئي ونظّفي",
+      "en": "Switch off and clean"
+     },
+     "d": {
+      "ar": "أعيدي الشدة إلى أقل درجة، ثم أطفئيه وافصليه عن الكهرباء. امسحي الأنبوب بعد أن يبرد، ثم ضعي مرطبك.",
+      "en": "Turn the strength back to its lowest, switch off and unplug. Wipe the tube once it has cooled, then moisturise."
      }
     }
    ],
-   "specs": [],
+   "specs": [
+    {
+     "t": {
+      "ar": "النوع",
+      "en": "Type"
+     },
+     "d": {
+      "ar": "جهاز يدوي عالي التردد (High Frequency Instrument)",
+      "en": "Handheld high-frequency instrument"
+     }
+    },
+    {
+     "t": {
+      "ar": "الملحقات",
+      "en": "Attachments"
+     },
+     "d": {
+      "ar": "4 أنابيب زجاجية قابلة للتبديل",
+      "en": "4 interchangeable glass tubes"
+     }
+    },
+    {
+     "t": {
+      "ar": "القدرة",
+      "en": "Power"
+     },
+     "d": {
+      "ar": "10 واط",
+      "en": "10 W"
+     }
+    },
+    {
+     "t": {
+      "ar": "التشغيل",
+      "en": "Power source"
+     },
+     "d": {
+      "ar": "سلك كهرباء، من دون بطارية",
+      "en": "Mains cable, no battery"
+     }
+    },
+    {
+     "t": {
+      "ar": "الشدة",
+      "en": "Strength"
+     },
+     "d": {
+      "ar": "قابلة للتعديل من مقبض الجهاز",
+      "en": "Adjustable on the handpiece"
+     }
+    },
+    {
+     "t": {
+      "ar": "مناطق الاستخدام",
+      "en": "Areas of use"
+     },
+     "d": {
+      "ar": "الوجه وفروة الرأس",
+      "en": "Face and scalp"
+     }
+    },
+    {
+     "t": {
+      "ar": "محتويات العلبة",
+      "en": "In the box"
+     },
+     "d": {
+      "ar": "الجهاز مع السلك\n4 أنابيب زجاجية\nدليل الاستخدام\nعلبة حفظ",
+      "en": "Handpiece with cable\n4 glass tubes\nInstruction manual\nStorage box"
+     }
+    }
+   ],
    "warn": [
     {
      "t": {
@@ -170,8 +255,8 @@
     },
     {
      "t": {
-      "ar": "على الجروح أو الجلد الملتهب أو قرب العينين",
-      "en": "On broken or inflamed skin, or near the eyes"
+      "ar": "على الجروح أو الجلد الملتهب أو الشامات أو قرب العينين",
+      "en": "On broken or inflamed skin, on moles, or near the eyes"
      },
      "d": {
       "ar": "",
@@ -180,8 +265,18 @@
     },
     {
      "t": {
-      "ar": "قرب الماء أو مع منتجات قابلة للاشتعال",
-      "en": "Near water or with flammable products"
+      "ar": "بأيدٍ مبللة أو قرب الماء أو مع منتجات قابلة للاشتعال",
+      "en": "With wet hands, near water or with flammable products"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كان السلك أو الأنبوب الزجاجي متضررًا",
+      "en": "If the cable or a glass tube is damaged"
      },
      "d": {
       "ar": "",
@@ -198,6 +293,36 @@
      "d": {
       "ar": "قد تشعرين بوخز خفيف وتسمعين طنينًا بسيطًا. إذا شعرتِ بألم، أوقفي الاستخدام.",
       "en": "You may feel light tingling and hear a soft buzz. If it hurts, stop using it."
+     }
+    },
+    {
+     "t": {
+      "ar": "كم مرة أستخدمه؟",
+      "en": "How often should I use it?"
+     },
+     "d": {
+      "ar": "ابدئي بجلسة قصيرة من بضع دقائق، مرتين أو ثلاثًا في الأسبوع، واتبعي المدة المذكورة في الدليل.",
+      "en": "Start with a short session of a few minutes, two or three times a week, and follow the times in your manual."
+     }
+    },
+    {
+     "t": {
+      "ar": "لماذا أسمع طنينًا وأشم رائحة خفيفة؟",
+      "en": "Why does it buzz and smell slightly?"
+     },
+     "d": {
+      "ar": "هذا طبيعي في الأجهزة عالية التردد. استخدميه في مكان جيد التهوية. إذا ظهر دخان أو رائحة احتراق، افصليه فورًا.",
+      "en": "That is normal for high-frequency devices. Use it in a well-aired room. If you see smoke or smell burning, unplug it at once."
+     }
+    },
+    {
+     "t": {
+      "ar": "بشرتي حساسة، ماذا أفعل؟",
+      "en": "My skin is sensitive. What should I do?"
+     },
+     "d": {
+      "ar": "جرّبيه أولًا على مساحة صغيرة وبأقل شدة، ويمكنك وضع قطعة شاش رقيقة بين الأنبوب والبشرة.",
+      "en": "Try a small area first on the lowest strength. You can place thin gauze between the tube and your skin."
      }
     },
     {
@@ -225,15 +350,18 @@
     "en": "Ten calm minutes for your skin"
    },
    "short": {
-    "ar": "قناع ضوئي بسبعة ألوان لجلسة عناية مسائية سهلة في المنزل.",
-    "en": "A light mask with seven colours for an easy evening facial at home."
+    "ar": "قناع أبيض يغطي الوجه كاملًا بسبعة ألوان ضوئية تختارين منها. ثبّتيه بالحزام واسترخي عشر دقائق ويداك حرّتان.",
+    "en": "A white full-face mask with seven light colours to choose from. Fasten the strap and relax for ten minutes, hands free."
    },
    "price": 0,
    "old": 0,
    "price2": 0,
    "theme": "green",
    "art": "mask",
-   "images": [],
+   "images": [
+    "d85ca737-ae49-4038-b116-c0931f938c83.jpg",
+    "390bcdf4-a59c-4212-97c8-3048ed727ee8.jpg"
+   ],
    "video": "",
    "youtube": "",
    "whyT": {
@@ -273,28 +401,28 @@
     }
    ],
    "featT": {
-    "ar": "جلسة عناية من دون موعد",
-    "en": "A facial with no appointment"
+    "ar": "ما الذي يميّزه",
+    "en": "What you get"
    },
    "feat": [
     {
      "t": {
-      "ar": "سبعة ألوان ضوئية",
-      "en": "Seven light colours"
+      "ar": "سبعة ألوان في قناع واحد",
+      "en": "Seven colours in one mask"
      },
      "d": {
-      "ar": "اختاري اللون الذي تريدينه لكل جلسة.",
-      "en": "Pick the colour you want for each session."
+      "ar": "بدّلي اللون من جلسة إلى أخرى.",
+      "en": "Change the colour from one session to the next."
      }
     },
     {
      "t": {
-      "ar": "جلسة من عشر دقائق",
-      "en": "A ten-minute session"
+      "ar": "يغطي الوجه كاملًا",
+      "en": "Covers the whole face"
      },
      "d": {
-      "ar": "تناسب نهاية اليوم.",
-      "en": "Easy to fit in at the end of the day."
+      "ar": "فتحات للعينين والأنف والفم لراحة أكبر.",
+      "en": "Openings for the eyes, nose and mouth keep it comfortable."
      }
     },
     {
@@ -303,8 +431,18 @@
       "en": "Hands free"
      },
      "d": {
-      "ar": "ارتديه بالحزام واسترخي.",
-      "en": "Wear it with the strap and relax."
+      "ar": "حزام للرأس يثبّت القناع وأنتِ مسترخية.",
+      "en": "A head strap holds it in place while you relax."
+     }
+    },
+    {
+     "t": {
+      "ar": "جلسة قصيرة",
+      "en": "A short session"
+     },
+     "d": {
+      "ar": "عشر دقائق تكفي لروتين مسائي هادئ.",
+      "en": "Ten minutes is enough for a calm evening routine."
      }
     }
    ],
@@ -321,26 +459,107 @@
     },
     {
      "t": {
-      "ar": "ارتدي القناع واختاري اللون",
-      "en": "Put it on and pick a colour"
+      "ar": "ثبّتي القناع",
+      "en": "Put the mask on"
      },
      "d": {
-      "ar": "ثبّتي الحزام براحة وأغمضي عينيك أثناء الجلسة.",
-      "en": "Fasten the strap comfortably and keep your eyes closed during the session."
+      "ar": "اضبطي الحزام ليكون ثابتًا من دون ضغط.",
+      "en": "Adjust the strap so it is snug but not tight."
      }
     },
     {
      "t": {
-      "ar": "استرخي عشر دقائق",
-      "en": "Relax for ten minutes"
+      "ar": "اختاري اللون واسترخي",
+      "en": "Pick a colour and relax"
      },
      "d": {
-      "ar": "ثم انزعي القناع وضعي مرطبك المعتاد.",
-      "en": "Then take it off and apply your usual moisturiser."
+      "ar": "أغمضي عينيك واسترخي نحو عشر دقائق.",
+      "en": "Close your eyes and relax for about ten minutes."
+     }
+    },
+    {
+     "t": {
+      "ar": "انزعيه ونظّفيه",
+      "en": "Take it off and clean it"
+     },
+     "d": {
+      "ar": "ضعي مرطبك المعتاد، وامسحي القناع بعد إطفائه بقطعة ناعمة جافة.",
+      "en": "Apply your usual moisturiser. Once the mask is off, wipe it with a soft, dry cloth."
      }
     }
    ],
-   "specs": [],
+   "specs": [
+    {
+     "t": {
+      "ar": "النوع",
+      "en": "Type"
+     },
+     "d": {
+      "ar": "قناع ضوئي LED للوجه",
+      "en": "LED light mask for the face"
+     }
+    },
+    {
+     "t": {
+      "ar": "الألوان",
+      "en": "Colours"
+     },
+     "d": {
+      "ar": "أحمر، أزرق، أخضر، بنفسجي، أصفر، سماوي، أبيض",
+      "en": "Red, blue, green, purple, yellow, cyan, white"
+     }
+    },
+    {
+     "t": {
+      "ar": "لون القناع",
+      "en": "Mask colour"
+     },
+     "d": {
+      "ar": "أبيض",
+      "en": "White"
+     }
+    },
+    {
+     "t": {
+      "ar": "التثبيت",
+      "en": "Fit"
+     },
+     "d": {
+      "ar": "حزام للرأس",
+      "en": "Head strap"
+     }
+    },
+    {
+     "t": {
+      "ar": "مدة الجلسة",
+      "en": "Session"
+     },
+     "d": {
+      "ar": "نحو 10 دقائق",
+      "en": "About 10 minutes"
+     }
+    },
+    {
+     "t": {
+      "ar": "منطقة الاستخدام",
+      "en": "Area of use"
+     },
+     "d": {
+      "ar": "الوجه",
+      "en": "Face"
+     }
+    },
+    {
+     "t": {
+      "ar": "محتويات العلبة",
+      "en": "In the box"
+     },
+     "d": {
+      "ar": "القناع مع الحزام\nدليل الاستخدام",
+      "en": "Mask with strap\nInstruction manual"
+     }
+    }
+   ],
    "warn": [
     {
      "t": {
@@ -354,8 +573,18 @@
     },
     {
      "t": {
-      "ar": "إذا كنتِ تتناولين دواءً يزيد حساسية الجلد للضوء",
-      "en": "If you take medicine that makes skin sensitive to light"
+      "ar": "إذا كنتِ مصابة بالذئبة أو بمرض جلدي يتأثر بالضوء",
+      "en": "If you have lupus or a skin condition that reacts to light"
+     },
+     "d": {
+      "ar": "",
+      "en": ""
+     }
+    },
+    {
+     "t": {
+      "ar": "إذا كنتِ تتناولين دواءً يزيد حساسية الجلد للضوء، مثل الإيزوتريتينوين أو بعض المضادات الحيوية",
+      "en": "If you take medicine that makes skin sensitive to light, such as isotretinoin or some antibiotics"
      },
      "d": {
       "ar": "",
@@ -402,6 +631,36 @@
      "d": {
       "ar": "قد تشعرين بدفء خفيف. إذا شعرتِ بحرارة مزعجة، انزعي القناع.",
       "en": "You may feel slight warmth. If it feels uncomfortably hot, take the mask off."
+     }
+    },
+    {
+     "t": {
+      "ar": "أي لون أختار؟",
+      "en": "Which colour should I choose?"
+     },
+     "d": {
+      "ar": "يشرح الدليل الاستخدام المقترح لكل لون. اختاري لونًا واحدًا لكل جلسة.",
+      "en": "The manual explains the suggested use for each colour. Choose one colour per session."
+     }
+    },
+    {
+     "t": {
+      "ar": "كم مرة أستخدمه؟",
+      "en": "How often should I use it?"
+     },
+     "d": {
+      "ar": "ابدئي بمرتين أو ثلاث في الأسبوع، واتبعي المدة المذكورة في الدليل.",
+      "en": "Start with two or three times a week, and follow the times in your manual."
+     }
+    },
+    {
+     "t": {
+      "ar": "هل أستخدمه مع السيروم؟",
+      "en": "Can I use it with a serum?"
+     },
+     "d": {
+      "ar": "استخدميه على بشرة نظيفة وجافة، ثم ضعي السيروم أو المرطب بعده.",
+      "en": "Use it on clean, dry skin, then apply your serum or moisturiser afterwards."
      }
     },
     {

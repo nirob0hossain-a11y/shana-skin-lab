@@ -31,6 +31,8 @@ async function prepare(env) {
   // The settings row marks that the two starter drafts were already added, so deleted ones stay deleted.
   const first = await env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES (1, '{}')`).run();
   if (first.meta.changes) await env.DB.batch(seed.map(p => env.DB.prepare(`INSERT OR IGNORE INTO products (slug, live, data, updated) VALUES (?, 0, ?, ?)`).bind(p.slug, JSON.stringify(p.data), now())));
+  // Fuller text and photos for the two starter products, only where nobody has edited them since they were first set up.
+  await env.DB.batch(seed.map(({ slug, data: { price, old, price2, ...text } }) => env.DB.prepare(`UPDATE products SET data=json_patch(data, ?), updated=? WHERE slug=? AND updated=1798535398`).bind(JSON.stringify(text), now(), slug)));
   ready = true;
 }
 const settings = async env => JSON.parse((await env.DB.prepare(`SELECT data FROM settings WHERE id=1`).first('data')) || '{}');
@@ -54,6 +56,7 @@ const clean = d => ({
   theme: ['plum', 'green', 'black'].includes(d.theme) ? d.theme : 'black', art: ['wand', 'mask'].includes(d.art) ? d.art : '',
   images: (Array.isArray(d.images) ? d.images : []).filter(k => IMG.test(k)).slice(0, 8), video: VID.test(d.video) ? d.video : '',
   youtube: (str(d.youtube, 300).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|^)([\w-]{11})(?![\w-])/) || [])[1] || '',
+  facebook: /^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.watch)\/[^\s"<>]+$/.test(str(d.facebook, 400)) ? str(d.facebook, 400) : '',
   whyT: two(d.whyT, 160), why: rows(d.why), featT: two(d.featT, 160), feat: rows(d.feat), steps: rows(d.steps), specs: rows(d.specs), warn: rows(d.warn), faq: rows(d.faq), reviews: rows(d.reviews),
 });
 const media = d => [...(d?.images || []), ...(d?.video ? [d.video] : [])];
@@ -244,7 +247,7 @@ export default {
       if (p.startsWith('/api/admin/')) return await admin(p.slice(11), req, env);
       if (p === '/api/order' && req.method === 'POST') return await order(req, env, ctx);
       if (api) throw new Fail(404, 'not_found');
-      const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = await settings(env);
+      const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = { ...await settings(env), list };
       if (p === '/') return html(homePage(list, conf));
       if (p === '/about') return html(aboutPage(list, conf));
       if (p === '/policies') return html(policyPage(list, conf));
@@ -256,7 +259,7 @@ export default {
     } catch (e) {
       if (!(e instanceof Fail)) console.error(JSON.stringify({ path: p, error: String(e?.stack || e) }));
       const status = e instanceof Fail ? e.status : 500, code = e instanceof Fail ? e.message : 'server';
-      return api ? json({ error: code }, status) : html(missingPage(), status);
+      return api ? json({ error: code }, status) : html(missingPage([], {}), status);
     }
   },
 };
