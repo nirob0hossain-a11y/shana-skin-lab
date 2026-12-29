@@ -1,6 +1,6 @@
 import seed from './seed.json';
 import adminHtml from './admin.html';
-import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage, cartPage, orderPage } from './page.js';
+import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage, cartPage, orderPage, buyPage } from './page.js';
 
 const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -291,6 +291,7 @@ export default {
       const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = { ...await settings(env), list };
       if (p === '/') return html(homePage(list, conf));
       if (p === '/cart') return html(cartPage(list, conf));
+      if (p.startsWith('/buy/')) { const x = list.find(i => i.slug === p.slice(5)); return x ? html(buyPage(x, conf)) : html(missingPage(list, conf), 404); }
       if (p === '/order') return html(orderPage(list, conf));
       if (p === '/about') return html(aboutPage(list, conf));
       if (p === '/policies') return html(policyPage(list, conf));
