@@ -3,6 +3,7 @@
   "name": "shana-skin-lab",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
   "observability": { "enabled": true, "traces": { "enabled": true } },
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "shana-skin-lab", "database_id": "6ecb7a2d-e9c4-4e91-88b8-669829ef0712" }],

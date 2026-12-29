@@ -1,6 +1,6 @@
 import seed from './seed.json';
 import adminHtml from './admin.html';
-import { productPage, homePage, missingPage } from './page.js';
+import { productPage, homePage, missingPage, aboutPage } from './page.js';
 
 const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -137,8 +137,10 @@ async function admin(path, req, env) {
     if (m === 'GET') return json(await settings(env));
     if (m === 'PUT') {
       const b = await body(req), wa = str(b.whatsapp, 30).replace(/\D/g, '').replace(/^00/, '');
-      const s = { whatsapp: /^\d{8}$/.test(wa) ? '968' + wa : /^\d{9,15}$/.test(wa) ? wa : '', fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, delivery: two(b.delivery, 200), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '' };
-      await env.DB.prepare(`UPDATE settings SET data=? WHERE id=1`).bind(JSON.stringify(s)).run(); return json(s);
+      if (wa && !/^([279]\d{7}|[1-9]\d{9,14})$/.test(wa)) throw new Fail(400, 'bad_wa');
+      const s = { whatsapp: wa.length === 8 ? '968' + wa : wa, fee: b.fee === 0 ? 0 : int(b.fee, 1e6) || null, delivery: two(b.delivery, 200), pixel: /^\d{8,20}$/.test(b.pixel) ? b.pixel : '', about: { name: two(b.about?.name, 120), text: two(b.about?.text, 4000), photo: IMG.test(b.about?.photo) ? b.about.photo : '' } };
+      const oldPhoto = (await settings(env)).about?.photo;
+      await env.DB.prepare(`UPDATE settings SET data=? WHERE id=1`).bind(JSON.stringify(s)).run(); if (oldPhoto && oldPhoto !== s.about.photo) await env.MEDIA.delete(oldPhoto); return json(s);
     }
   }
   throw new Fail(404, 'not_found');
@@ -182,12 +184,14 @@ export default {
       if (p.startsWith('/api/admin/')) return await admin(p.slice(11), req, env);
       if (p === '/api/order' && req.method === 'POST') return await order(req, env);
       if (api) throw new Fail(404, 'not_found');
-      if (p === '/') { const l = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product); return l.length === 1 ? Response.redirect(url.origin + '/p/' + l[0].slug, 302) : html(homePage(l)); }
+      const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = await settings(env);
+      if (p === '/') return html(homePage(list, conf));
+      if (p === '/about') return html(aboutPage(list, conf));
       if (p.startsWith('/p/')) {
         const x = product(await env.DB.prepare(`SELECT * FROM products WHERE slug=?`).bind(p.slice(3)).first());
-        if (x && (x.live || await loggedIn(req, env))) return html(productPage(x, await settings(env), url.origin));
+        if (x && (x.live || await loggedIn(req, env))) return html(productPage(x, conf, url.origin, list));
       }
-      return html(missingPage(), 404);
+      return html(missingPage(list, conf), 404);
     } catch (e) {
       if (!(e instanceof Fail)) console.error(JSON.stringify({ path: p, error: String(e?.stack || e) }));
       const status = e instanceof Fail ? e.status : 500, code = e instanceof Fail ? e.message : 'server';
