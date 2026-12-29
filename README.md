@@ -6,8 +6,9 @@ Product landing pages in Arabic and English, with an owner panel for orders and 
 
 - `/admin`: owner panel
 - `/p/<product>`: one landing page per product. Use this link in ads.
-- `/cart`: everything the customer added, ordered together
-- `/order?n=5`: shown after an order is placed, with a WhatsApp button that sends the owner a link to it
+- `/p/<product>#order`: the same page with the order form already open
+- `/order?n=5`: shown after an order is placed
+- `/track`: the customer sees which step the order is at, by private link, or by order number and phone number
 - `/admin?order=5`: opens the panel on that one order (owner sign-in needed)
 - `/policies`: returns, privacy, terms and complaints, filled in from the panel's Settings
 - `/admin/invoice/<order>`: Arabic invoice to print (owner only)
@@ -27,7 +28,7 @@ Change the `SETUP_KEY` secret in the Cloudflare dashboard, then choose "Forgot y
 
 ## Profit
 
-Set the cost price, selling price, packing and courier cost once under Profit. Each order keeps the costs of the day it was placed, and counts once it is marked delivered. Orders that come by WhatsApp are added under Orders by pasting the customer's message.
+Set the cost price, selling price, packing and courier cost once under Profit. Each order keeps the costs of the day it was placed, and counts once it is marked delivered. A returned order counts as a loss made of the money kept, both courier trips, packing, and the item's cost if it cannot be sold again. Orders that come by WhatsApp are added under Orders by pasting the customer's message.
 
 ## Limits
 

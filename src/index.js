@@ -1,7 +1,7 @@
 import seed from './seed.json';
 import adminHtml from './admin.html';
 import art from './art.json';
-import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage, cartPage, orderPage } from './page.js';
+import { productPage, homePage, missingPage, aboutPage, policyPage, invoicePage, orderPage, trackPage } from './page.js';
 
 const DAY = 86400, now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -118,7 +118,16 @@ async function body(req) {
 }
 
 // ---------- owner API ----------
-const STATUS = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+const STATUS = ['new', 'confirmed', 'shipped', 'delivered', 'returned', 'cancelled'];
+const trackKey = async (id, token) => token ? (await sha(`track:${id}:${token}`)).slice(0, 24) : ''; // opens the customer's status page for one order
+// Remembers when each step was reached, and what a return cost.
+function moveTo(extra, from, to, created, ret) {
+  const x = { ...extra, times: { new: created, ...extra.times } };
+  if (from !== to) { const at = STATUS.indexOf(to); if (at < 4) for (const k of STATUS.slice(at + 1, 4)) delete x.times[k]; if (to !== 'new') x.times[to] = now(); }
+  if (to !== 'returned') delete x.ret;
+  else if (ret || !x.ret) x.ret = { paid: ret?.paid === true, refund: ret?.paid === true ? int(ret.refund, 1e8) : 0, ship: int(ret?.ship, 1e7), good: ret?.good !== false };
+  return x;
+}
 async function admin(path, req, env) {
   if (!(await loggedIn(req, env))) throw new Fail(401, 'login');
   const [what, id] = path.split('/'), m = req.method, num = Number(id);
@@ -130,14 +139,14 @@ async function admin(path, req, env) {
       const name = str(b.name, 100), z = v => Number.isInteger(v) && v >= 0 && v <= 1e8 ? v : null, names = Object.fromEntries((await env.DB.prepare(`SELECT * FROM products`).all()).results.map(product).map(p => [p.slug, p.name]));
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(i => ({ slug: names[i?.slug] ? i.slug : '', name: names[i?.slug] || two(i?.name, 160), qty: int(i?.qty, 1000), amount: z(i?.amount), cost: z(i?.cost), pack: z(i?.pack) ?? 0 }));
       if (!name || !items.length || items.some(i => !i.qty || i.amount === null || !(i.name.ar || i.name.en)) || (digits && !/^([279]\d{7}|[1-9]\d{8,14})$/.test(phone)) || !STATUS.includes(b.status)) throw new Fail(400, 'bad_input');
-      const fee = z(b.fee), extra = JSON.stringify({ ...(old?.extra ? JSON.parse(old.extra) : {}), landmark: str(b.landmark, 200), fee, items, ship: z(b.ship) ?? 0, source: ['web', 'whatsapp', 'facebook', 'other'].includes(b.source) ? b.source : 'other' });
-      const v = [Number.isInteger(b.created) && b.created > 1e9 && b.created < now() + DAY ? b.created : old?.created || now(), b.status, JSON.stringify(join(items)), items.reduce((a, i) => a + i.qty, 0), items.reduce((a, i) => a + i.amount, 0) + (fee || 0), name, phone, str(b.gov, 80), str(b.addr, 400), b.lang === 'en' ? 'en' : 'ar', str(b.note, 1000), extra];
+      const fee = z(b.fee), extra = JSON.stringify({ ...(old?.extra ? JSON.parse(old.extra) : {}), landmark: str(b.landmark, 200), fee, items, ship: z(b.ship) ?? 0, source: ['web', 'whatsapp', 'facebook', 'other'].includes(b.source) ? b.source : 'other' }), created = Number.isInteger(b.created) && b.created > 1e9 && b.created < now() + DAY ? b.created : old?.created || now();
+      const v = [created, b.status, JSON.stringify(join(items)), items.reduce((a, i) => a + i.qty, 0), items.reduce((a, i) => a + i.amount, 0) + (fee || 0), name, phone, str(b.gov, 80), str(b.addr, 400), b.lang === 'en' ? 'en' : 'ar', str(b.note, 1000), JSON.stringify(moveTo(JSON.parse(extra), old?.status || 'new', b.status, created))];
       if (old) await env.DB.prepare(`UPDATE orders SET created=?, status=?, product=?, qty=?, total=?, name=?, phone=?, gov=?, addr=?, lang=?, note=?, extra=? WHERE id=?`).bind(...v, num).run();
-      else await env.DB.prepare(`INSERT INTO orders (created, status, product, qty, total, name, phone, gov, addr, lang, note, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...v).run();
+      else await env.DB.prepare(`INSERT INTO orders (created, status, product, qty, total, name, phone, gov, addr, lang, note, extra, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...v, await sha(random())).run();
       return json({ ok: true });
     }
-    if (m === 'GET') { const r = await env.DB.prepare(`SELECT * FROM orders ORDER BY id DESC LIMIT 500`).all(); return json(r.results.map(({ token, extra, ...o }) => ({ ...o, product: JSON.parse(o.product), extra: extra ? JSON.parse(extra) : {} }))); }
-    if (m === 'PATCH') { const b = await body(req); if (!STATUS.includes(b.status)) throw new Fail(400, 'bad_input'); await env.DB.prepare(`UPDATE orders SET status=?, note=? WHERE id=?`).bind(b.status, str(b.note, 1000), num).run(); return json({ ok: true }); }
+    if (m === 'GET') { const r = await env.DB.prepare(`SELECT * FROM orders ORDER BY id DESC LIMIT 500`).all(); return json(await Promise.all(r.results.map(async ({ token, extra, ...o }) => ({ ...o, track: await trackKey(o.id, token), product: JSON.parse(o.product), extra: extra ? JSON.parse(extra) : {} })))); }
+    if (m === 'PATCH') { const b = await body(req); if (!STATUS.includes(b.status)) throw new Fail(400, 'bad_input'); const o = await env.DB.prepare(`SELECT status, created, total, extra FROM orders WHERE id=?`).bind(num).first(); if (!o) throw new Fail(404, 'not_found'); if (b.ret && int(b.ret.refund, 1e8) > o.total) throw new Fail(400, 'bad_refund'); const x = moveTo(o.extra ? JSON.parse(o.extra) : {}, o.status, b.status, o.created, b.status === 'returned' ? b.ret : null); await env.DB.prepare(`UPDATE orders SET status=?, note=?, extra=? WHERE id=?`).bind(b.status, str(b.note, 1000), JSON.stringify(x), num).run(); return json({ ok: true, extra: x }); }
     if (m === 'DELETE') { await env.DB.prepare(`DELETE FROM orders WHERE id=?`).bind(num).run(); return json({ ok: true }); }
   }
   if (what === 'products') {
@@ -245,18 +254,27 @@ async function order(req, env, ctx) {
   if (!want.size || [...want.keys()].some(k => !live.has(k))) throw new Fail(404, 'not_found');
   if (name.length < 2 || !phone || addr.length < 4 || !gov || [...want.values()].some(q => !q)) throw new Fail(400, 'bad_input');
   if (b.agree !== true) throw new Fail(400, 'need_consent');
-  await limit(env, key, 10, 3600); await hit(env, key);
+  await limit(env, key, 60, 3600); await limit(env, 'phone:' + phone, 6, 3600); await hit(env, key); await hit(env, 'phone:' + phone); // many customers can share one mobile network address
   const s = await settings(env), fee = feeFor(s, gov), items = [...want].map(([slug, q]) => { const p = live.get(slug); return { slug, name: p.name, qty: q, amount: totalFor(p, q), cost: p.cost || null, pack: p.pack || 0 }; }), title = JSON.stringify(join(items)), qty = items.reduce((a, i) => a + i.qty, 0), total = items.reduce((a, i) => a + i.amount, 0) + (fee || 0), lang = b.lang === 'en' ? 'en' : 'ar';
-  const extra = JSON.stringify({ landmark: str(b.landmark, 200), offers: b.offers === true, agreed: now(), fee, items, ship: shipFor(s, gov), source: 'web' });
+  const extra = JSON.stringify({ landmark: str(b.landmark, 200), offers: b.offers === true, agreed: now(), fee, items, ship: shipFor(s, gov), source: 'web', times: { new: now() } });
   if (b.id) { // the customer corrects an order that the shop has not handled yet
     const r = await env.DB.prepare(`UPDATE orders SET product=?, qty=?, total=?, name=?, phone=?, gov=?, addr=?, lang=?, extra=? WHERE id=? AND token=? AND token<>'' AND status='new'`).bind(title, qty, total, name, phone, gov, addr, lang, extra, int(b.id, 1e12), await sha(str(b.token, 80))).run();
     if (!r.meta.changes) throw new Fail(409, 'too_late');
-    return json({ ok: true, id: b.id, token: b.token, total, fee });
+    return json({ ok: true, id: b.id, token: b.token, track: await trackKey(int(b.id, 1e12), await sha(str(b.token, 80))), total, fee });
   }
   const token = random();
   const r = await env.DB.prepare(`INSERT INTO orders (created, product, qty, total, name, phone, gov, addr, lang, extra, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(now(), title, qty, total, name, phone, gov, addr, lang, extra, await sha(token)).run();
   ctx.waitUntil(notify(env).catch(e => console.error(JSON.stringify({ push: String(e) }))));
-  return json({ ok: true, id: r.meta.last_row_id, token, total, fee });
+  return json({ ok: true, id: r.meta.last_row_id, token, track: await trackKey(r.meta.last_row_id, await sha(token)), total, fee });
+}
+// What a customer may see about one order: its steps and items, never the name, phone or address.
+async function track(req, env) {
+  const b = await body(req), key = 'track:' + (req.headers.get('cf-connecting-ip') || 'local'), id = int(b.n, 1e12), phone = omanPhone(b.phone);
+  if (!b.k) await limit(env, key, 10, 900);
+  const o = id && (b.k || phone) ? await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(id).first() : null, k = o ? await trackKey(o.id, o.token) : '';
+  if (!o || !(b.k ? k && await same(str(b.k, 60), k) : o.phone === phone)) { await hit(env, key); throw new Fail(404, 'not_found'); }
+  const x = o.extra ? JSON.parse(o.extra) : {};
+  return json({ id: o.id, created: o.created, status: o.status, times: { new: o.created, ...x.times }, items: (x.items || [{ name: JSON.parse(o.product), qty: o.qty, amount: o.total }]).map(({ name, qty, amount }) => ({ name, qty, amount })), fee: x.fee ?? null, total: o.total, far: !o.gov.includes('Muscat'), refund: x.ret?.refund || 0, track: k });
 }
 async function serveMedia(key, req, env) {
   if (!IMG.test(key) && !VID.test(key)) throw new Fail(404, 'not_found');
@@ -288,10 +306,12 @@ export default {
       if (p.startsWith('/api/auth/') && (req.method === 'POST' || p === '/api/auth/state')) return await auth(p.slice(10), req, env);
       if (p.startsWith('/api/admin/')) return await admin(p.slice(11), req, env);
       if (p === '/api/order' && req.method === 'POST') return await order(req, env, ctx);
+      if (p === '/api/track' && req.method === 'POST') return await track(req, env);
       if (api) throw new Fail(404, 'not_found');
       const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = { ...await settings(env), list };
       if (p === '/') return html(homePage(list, conf));
-      if (p === '/cart') return html(cartPage(list, conf));
+      if (p === '/cart') return Response.redirect(url.origin + '/#cart', 302);
+      if (p === '/track') return html(trackPage(list, conf));
       if (p.startsWith('/buy/')) return Response.redirect(url.origin + '/p/' + p.slice(5) + '#order', 302); // links shared while the form had its own page
       if (p === '/order') return html(orderPage(list, conf));
       if (p === '/about') return html(aboutPage(list, conf));
