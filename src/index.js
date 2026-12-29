@@ -309,7 +309,7 @@ export default {
       if (p === '/api/track' && req.method === 'POST') return await track(req, env);
       if (api) throw new Fail(404, 'not_found');
       const list = (await env.DB.prepare(`SELECT * FROM products WHERE live=1 ORDER BY id`).all()).results.map(product), conf = { ...await settings(env), list };
-      if (p === '/') return html(homePage(list, conf));
+      if (p === '/') return html(homePage(list, conf, url.origin));
       if (p === '/cart') return Response.redirect(url.origin + '/#cart', 302);
       if (p === '/track') return html(trackPage(list, conf));
       if (p.startsWith('/buy/')) return Response.redirect(url.origin + '/p/' + p.slice(5) + '#order', 302); // links shared while the form had its own page
